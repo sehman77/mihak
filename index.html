@@ -215,15 +215,17 @@ body.inexam #tBtn{display:none}
 (function(){
 'use strict';
 var API='https://script.google.com/macros/s/AKfycbxkDoCB2syR1p3Ai9eWmDExLVmofuGGEXsyF6kjJ2X0JMoGuy5mtcMjTwpJ51UI7YK0/exec';
-var AR='٠١٢٣٤٥٦٧٨٩', L=['أ','ب','ج','د','هـ'];
+var CH=23, AR='٠١٢٣٤٥٦٧٨٩', L=['أ','ب','ج','د','هـ'];
 function ar(x){return String(x).replace(/[0-9]/g,function(d){return AR[+d];});}
 function $(id){return document.getElementById(id);}
 function show(id){['sLogin','sWelcome','exam','sThanks'].forEach(function(s){$(s).classList.toggle('hide',s!==id);});document.body.classList.toggle('inexam',id==='exam');}
-function call(body,tries){
-  tries=tries||3;
+function call(body,tries,n){
+  tries=tries||4;n=n||0;
+  var again=function(){var wait=Math.min(8000,900*Math.pow(1.8,n))+Math.random()*900;return new Promise(function(ok){setTimeout(ok,wait);}).then(function(){return call(body,tries-1,n+1);});};
   return fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)})
     .then(function(r){return r.json();})
-    .catch(function(e){ if(tries>1) return new Promise(function(ok){setTimeout(ok,1200);}).then(function(){return call(body,tries-1);}); throw e; });
+    .then(function(r){ if(r&&r.retry&&tries>1) return again(); return r; })
+    .catch(function(e){ if(tries>1) return again(); throw e; });
 }
 window.MIHAK={call:call,ar:ar};
 $('tBtn').onclick=function(){
@@ -270,7 +272,7 @@ function startExam(){
     tick();clearInterval(S.tm);S.tm=setInterval(tick,1000);
     clearInterval(S.flushT);S.flushT=setInterval(flush,8000);
     var first=S.answers.indexOf(-1);S.cur=first<0?0:first;
-    load(Math.floor(S.cur/10)*10).then(function(){render();});
+    load(Math.floor(S.cur/CH)*CH).then(function(){render();});
   }).catch(function(){$('startBtn').disabled=false;$('startMsg').textContent='تحقق من اتصالك ثم أعد المحاولة';});
 }
 function relogin(){S.token=null;persist();show('sLogin');}
@@ -287,9 +289,9 @@ function load(from){
   S.loadingFrom[from]=p;return p;
 }
 function ensure(i){
-  var base=Math.floor(i/10)*10;
+  var base=Math.floor(i/CH)*CH;
   var p=load(base);
-  if(i%10>=6) load(base+10).catch(function(){});
+  if(i%CH>=CH-8) load(base+CH).catch(function(){});
   return p;
 }
 
@@ -362,7 +364,8 @@ function confirmSubmit(){
 function finish(why){
   if(S.done) return;S.done=true;clearInterval(S.tm);clearInterval(S.flushT);
   $('stage').innerHTML='<div class="loading"><div class="spin"></div>جارٍ إرسال إجاباتك…</div>';
-  var send=function(t){return call({action:'submit',token:S.token,answers:S.pending},4).then(function(r){
+  var all={};S.items.forEach(function(it,k){if(it&&S.answers[k]>=0)all[it.id]=S.answers[k];});for(var pk in S.pending)all[pk]=S.pending[pk];
+  var send=function(t){return call({action:'submit',token:S.token,answers:all},4).then(function(r){
       if(r.ok||r.done||/غير جارٍ/.test(r.err||'')) return thanks();
       throw new Error(r.err);
     }).catch(function(){ if(t<5) return new Promise(function(ok){setTimeout(ok,3000);}).then(function(){return send(t+1);});
@@ -371,7 +374,7 @@ function finish(why){
 }
 function thanks(){
   S.running=false;S.done=true;try{sessionStorage.removeItem('mihak');localStorage.removeItem('mihak_p_'+S.acc);}catch(e){}
-  $('wm').classList.add('hide');$('tName').textContent=S.name||'';show('sThanks');
+  $('wm').classList.add('hide');$('veil').classList.add('hide');closeModal();$('sheet').classList.add('hide');$('tName').textContent=S.name||'';show('sThanks');
 }
 
 /* ---------- الردع ---------- */
