@@ -266,7 +266,9 @@ function guestLogin(){
 $('loginForm').addEventListener('submit',function(ev){
   ev.preventDefault();
   if(S.gmode) return guestLogin();
-  var acc=$('acc').value.trim().toLowerCase(), pin=$('pin').value.trim();
+  var dg=function(x){return String(x||'').replace(/[\u0660-\u0669]/g,function(c){return c.charCodeAt(0)-0x660;}).replace(/[\u06F0-\u06F9]/g,function(c){return c.charCodeAt(0)-0x6F0;}).replace(/[\uFF10-\uFF19]/g,function(c){return c.charCodeAt(0)-0xFF10;});};
+  var acc=dg($('acc').value).toLowerCase().replace(/[\uFF20]/g,'@').replace(/[^a-z0-9@.]/g,''), pin=dg($('pin').value).replace(/\D/g,'');
+  var mm=acc.match(/^s?(\d{5,10})(@.*)?$/); if(mm) acc='s'+mm[1]+'@asrb.moe.gov.sa';
   if(!acc||pin.length!==4){$('loginMsg').textContent='اكتب الحساب والرمز المكوّن من أربعة أرقام';return;}
   $('loginBtn').disabled=true;$('loginMsg').textContent='';$('loginBtn').textContent='جارٍ التحقق…';
   call({action:'login',account:acc,pin:pin}).then(function(r){
