@@ -298,9 +298,9 @@ function startExam(){
     $('eName').textContent=S.name+' — '+S.cls;
     buildWatermark();show('exam');$('wm').classList.remove('hide');
     tick();clearInterval(S.tm);S.tm=setInterval(tick,1000);
-    clearInterval(S.flushT);S.flushT=setInterval(flush,8000);
+    clearInterval(S.flushT);S.flushT=setInterval(flush,25000);
     var first=S.answers.indexOf(-1);S.cur=first<0?0:first;
-    load(Math.floor(S.cur/CH)*CH).then(function(){render();});
+    load(Math.floor(S.cur/CH)*CH).then(function(){render();preloadAll();},function(){render();});
   }).catch(function(){$('startBtn').disabled=false;$('startMsg').textContent='تحقق من اتصالك ثم أعد المحاولة';});
 }
 function relogin(){S.token=null;persist();show('sLogin');}
@@ -315,6 +315,11 @@ function load(from){
     r.items.forEach(function(it,k){S.items[r.from+k]=it;});
   }).catch(function(e){delete S.loadingFrom[from];throw e;});
   S.loadingFrom[from]=p;return p;
+}
+function preloadAll(){
+  var froms=[];for(var f=0;f<S.total;f+=CH) if(!S.items[f]) froms.push(f);
+  var step=function(k){ if(k>=froms.length||S.done) return; setTimeout(function(){ load(froms[k]).then(function(){step(k+1);},function(){setTimeout(function(){step(k);},4000+Math.random()*4000);}); },1500+Math.random()*3000); };
+  step(0);
 }
 function ensure(i){
   var base=Math.floor(i/CH)*CH;
