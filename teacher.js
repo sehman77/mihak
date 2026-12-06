@@ -80,7 +80,7 @@ function frame(inner) {
   root.innerHTML = '<div class="tb"><h2 class="gh">مِحك<span>.</span> لوحة المعلم</h2><span class="sp"></span><button class="x" id="tRef">تحديث</button><button class="x" id="tOut">خروج</button><button class="x" id="tClose">إغلاق ✕</button></div>' +
     '<div class="tabs">' + tabs.map(function (t) { return '<button data-t="' + t[0] + '" class="' + (T.tab === t[0] ? 'on' : '') + '">' + t[1] + '</button>'; }).join('') + '</div><main id="tMain">' + inner + '</main>';
   [].forEach.call(root.querySelectorAll('.tabs button'), function (b) { b.onclick = function () { T.tab = b.getAttribute('data-t'); render(); }; });
-  $('#tClose').onclick = close; $('#tRef').onclick = loadData;
+  $('#tClose').onclick = close; $('#tRef').onclick = function () { this.textContent = 'جارٍ التحديث…'; this.disabled = true; loadData(); };
   $('#tOut').onclick = function () { T.token = null; try { localStorage.removeItem('mihak_t'); } catch (e) {} close(); };
 }
 try { T.token = localStorage.getItem('mihak_t'); } catch (e) {}
