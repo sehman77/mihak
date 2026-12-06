@@ -53,14 +53,14 @@ css.textContent = [
 '#tp .bars{display:grid;gap:7px}#tp .bar{display:grid;grid-template-columns:150px 1fr 48px;gap:8px;align-items:center;font-size:14px}',
 '#tp .bar i{display:block;height:12px;border-radius:6px;background:#eef1f4;overflow:hidden}#tp .bar i s{display:block;height:100%;background:#0f5c5a}',
 '#tp .note{background:#fff7e6;border:1px solid #f1d9a6;border-radius:12px;padding:10px 14px;font-size:14px}',
-'#tp .smap .bands{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-bottom:12px}',
-'#tp .smap .band{border-radius:14px;padding:8px 10px;text-align:center;cursor:pointer;border:2px solid transparent}',
-'#tp .smap .band.on{border-color:#1d2b3a}#tp .smap .band b{display:block;font-family:"Graphik Arabic";font-size:24px;line-height:1.2}#tp .smap .band small{font-size:12.5px}',
-'#tp .smap .sr{display:grid;grid-template-columns:46px 1fr 40px;gap:8px;align-items:center;padding:3px 4px;border-radius:10px;cursor:pointer}',
+'#tp .smap .bands{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-bottom:10px}',
+'#tp .smap .band{border-radius:12px;padding:6px 2px;text-align:center;cursor:pointer;border:2px solid transparent;line-height:1.25}',
+'#tp .smap .band.on{border-color:#1d2b3a}#tp .smap .band b{display:block;font-family:"Graphik Arabic";font-size:22px;line-height:1.15}#tp .smap .band small{display:block;font-size:11.5px;font-weight:600;white-space:nowrap}#tp .smap .band em{display:block;font-style:normal;font-size:11px;opacity:.85}',
+'#tp .smap .sr{display:grid;grid-template-columns:38px 1fr 34px;gap:8px;align-items:center;padding:1px 2px;border-radius:8px;cursor:pointer}',
 '#tp .smap .sr:hover{background:#f6f9f9}#tp .smap .sr.on{background:#eef5f5}',
-'#tp .smap .sc{font-family:"Graphik Arabic";font-weight:700;border-radius:9px;text-align:center;font-size:15px;padding:2px 0;color:#fff}',
-'#tp .smap .tr{height:22px;background:#f1f4f6;border-radius:8px;overflow:hidden;display:flex;gap:2px;padding:2px}',
-'#tp .smap .tr i{display:block;flex:1 1 14px;max-width:14px;min-width:3px;border-radius:4px}#tp .smap .cn{font-family:"Graphik Arabic";font-weight:700;text-align:center;color:#1d2b3a}',
+'#tp .smap .sc{font-family:"Graphik Arabic";font-weight:700;border-radius:7px;text-align:center;font-size:14px;line-height:22px;color:#fff}',
+'#tp .smap .tr{height:20px;background:#f1f4f6;border-radius:6px;overflow:hidden;display:flex;gap:2px;padding:2px}',
+'#tp .smap .tr i{display:block;flex:1 1 14px;max-width:14px;min-width:3px;border-radius:4px}#tp .smap .cn{font-family:"Graphik Arabic";font-weight:700;font-size:16px;text-align:center;color:#1d2b3a}',
 '#tp .smap .names{margin:4px 0 10px 54px;display:flex;flex-wrap:wrap;gap:6px}#tp .smap .names span{background:#fff;border:1px solid #e3e8ee;border-radius:999px;padding:2px 10px;font-size:13.5px;cursor:pointer}',
 '#tp .smap .zero{color:#b6c0c9}',
 '#tp canvas{max-height:300px}',
@@ -192,7 +192,7 @@ function scoreMap() {
   var h = '<div class="card smap"><h3>خريطة الدرجات <small style="color:#6b7a89;font-weight:400">— ' + ar(done.length) + ' طالبًا أرسلوا</small></h3><div class="bands">';
   BANDS.forEach(function (b, i) {
     var n = done.filter(function (s) { return bandOf(+s.s20) === b; }).length;
-    h += '<div class="band' + (T.band === i ? ' on' : '') + '" data-b="' + i + '" style="background:' + b.bg + ';color:' + b.c + '"><b>' + ar(n) + '</b><small>' + b.n + ' (' + ar(b.lo) + (b.lo === 0 ? '–٩' : b.lo === 18 ? '–٢٠' : '–' + ar(Math.floor(b.hi))) + ')</small><br><small>' + ar(Math.round(100 * n / done.length)) + '٪</small></div>';
+    h += '<div class="band' + (T.band === i ? ' on' : '') + '" data-b="' + i + '" style="background:' + b.bg + ';color:' + b.c + '"><b>' + ar(n) + '</b><small>' + b.n + '</small><em><bdi dir="ltr">' + ar(b.lo) + '–' + ar(Math.floor(b.hi)) + '</bdi></em><em style="font-weight:700;opacity:1">' + ar(Math.round(100 * n / done.length)) + '٪</em></div>';
   });
   h += '</div>';
   for (var sc = 20; sc >= 0; sc--) {
