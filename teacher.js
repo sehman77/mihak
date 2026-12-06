@@ -157,13 +157,18 @@ function render() {
 }
 function vHome() {
   var st = stats(list()), cfg = T.data.settings, open = cfg.isOpen === 'نعم';
+  var nowS = T.data.now, stText, stColor;
+  if (!open) { stText = 'مغلق'; stColor = RED; }
+  else if (cfg.startAt && nowS < cfg.startAt) { stText = 'مجدول — يُفتح تلقائيًا ' + fmt(cfg.startAt); stColor = '#8a5a00'; }
+  else if (cfg.endAt && nowS > cfg.endAt) { stText = 'انتهى — أُغلق تلقائيًا ' + fmt(cfg.endAt); stColor = RED; }
+  else { stText = 'مفتوح الآن' + (cfg.endAt ? ' حتى ' + fmt(cfg.endAt) : ''); stColor = '#1e8449'; }
   var h = chips() + '<div class="kpis">' +
     '<div class="kpi"><b>' + ar(st.all) + '</b><small>طالبًا</small></div>' +
     '<div class="kpi"><b>' + ar(st.notyet) + '</b><small>لم يبدأ</small></div>' +
     '<div class="kpi"><b style="color:#8a5a00">' + ar(st.run) + '</b><small>يختبر الآن</small></div>' +
     '<div class="kpi"><b style="color:#1e8449">' + ar(st.done) + '</b><small>أرسل</small></div>' +
     '<div class="kpi"><b>' + ar(st.mean) + '</b><small>المتوسط من ٢٠</small></div></div>' +
-    '<div class="card"><h3>حالة الاختبار: <span style="color:' + (open ? '#1e8449' : RED) + '">' + (open ? 'مفتوح' : 'مغلق') + '</span></h3>' +
+    '<div class="card"><h3>حالة الاختبار: <span style="color:' + stColor + '">' + stText + '</span></h3>' +
     '<div class="row" style="font-size:14px;color:#6b7a89">من ' + fmt(cfg.startAt) + ' إلى ' + fmt(cfg.endAt) + ' — المدة ' + ar(cfg.durationMin) + ' دقيقة</div>' +
     '<div class="row" style="margin-top:10px"><button class="b ' + (open ? 'r' : 'g') + '" id="tToggle">' + (open ? 'إغلاق الاختبار' : 'فتح الاختبار الآن') + '</button><button class="b l" id="tToSet">تعديل الموعد والمدة</button></div><div class="msg" id="hMsg"></div></div>' +
     '<div class="card"><h3>يختبرون الآن</h3>' + runningTable() + '</div>' +
@@ -194,7 +199,7 @@ function vSettings() {
     '<div><label>ينتهي في (آخر وقت للدخول والإرسال)</label><input type="datetime-local" id="sEnd" value="' + toLocal(c.endAt) + '"></div></div>' +
     '<div class="grid2"><div><label>مدة الاختبار لكل طالب (دقيقة)</label><input type="number" id="sDur" min="5" max="300" value="' + c.durationMin + '"></div>' +
     '<div><label>الحالة</label><select id="sOpen"><option value="1"' + (c.isOpen === 'نعم' ? ' selected' : '') + '>مفتوح</option><option value="0"' + (c.isOpen !== 'نعم' ? ' selected' : '') + '>مغلق</option></select></div></div>' +
-    '<p class="note" style="margin-top:12px">يبدأ وقت كل طالب لحظة ضغطه «ابدأ الاختبار»، ولا يتجاوز وقت الانتهاء العام. الطالب الذي تمدّد له يُضاف وقته إلى المدة وإلى وقت الانتهاء.</p>' +
+    '<p class="note" style="margin-top:12px">للفتح والإغلاق التلقائي: حدّد «يبدأ من» و«ينتهي في» واجعل الحالة «مفتوح»؛ فلا يدخل أحد قبل البداية، ويُغلق الاختبار عند النهاية وتُرسل إجابات من لم يرسل تلقائيًا. يبدأ وقت كل طالب لحظة ضغطه «ابدأ الاختبار»، ولا يتجاوز وقت الانتهاء العام. الطالب الذي تمدّد له يُضاف وقته إلى المدة وإلى وقت الانتهاء.</p>' +
     '<div class="row"><button class="b" id="sSave">حفظ الإعدادات</button></div><div class="msg" id="sMsg"></div></div>';
   frame(h);
   $('#sSave').onclick = function () {
