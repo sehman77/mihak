@@ -235,7 +235,13 @@ function call(body,tries,n){
   var again=function(){var wait=Math.min(8000,900*Math.pow(1.8,n))+Math.random()*900;return new Promise(function(ok){setTimeout(ok,wait);}).then(function(){return call(body,tries-1,n+1);});};
   return fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)})
     .then(function(r){return r.json();})
-    .then(function(r){ if(r&&r.retry&&tries>1) return again(); return r; })
+    .then(function(r){ if(r&&r.retry&&tries>1) return again();
+      if(r&&!r.ok&&/الجلسة/.test(r.err||'')&&body.action!=='login'&&!S.guest&&S.acc&&S.pin&&!body._re){
+        return fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'login',account:S.acc,pin:S.pin})}).then(function(x){return x.json();}).then(function(x){
+          if(!x||!x.ok) return r; S.token=x.token;persist(); var b2=JSON.parse(JSON.stringify(body));b2.token=x.token;b2._re=1; return call(b2,tries,n);
+        }).catch(function(){return r;});
+      }
+      return r; })
     .catch(function(e){ if(tries>1) return again(); throw e; });
 }
 window.MIHAK={call:call,ar:ar};
@@ -244,8 +250,8 @@ $('tBtn').onclick=function(){
   var sc=document.createElement('script');sc.src='teacher.js?v=6';sc.onload=function(){window.MIHAK_T.open();};document.head.appendChild(sc);
 };
 var S={token:null,name:'',cls:'',acc:'',total:0,items:[],answers:[],pending:{},cur:0,deadline:0,skew:0,exits:0,maxExits:3,done:false,loadingFrom:{}};
-try{ var saved=JSON.parse(sessionStorage.getItem('mihak')||'null'); if(saved&&saved.token){ S.token=saved.token;S.name=saved.name;S.cls=saved.cls;S.acc=saved.acc;S.exam=saved.exam;S.guest=saved.guest; } }catch(e){}
-function persist(){try{sessionStorage.setItem('mihak',JSON.stringify({token:S.token,name:S.name,cls:S.cls,acc:S.acc,exam:S.exam,running:S.running,guest:S.guest}));}catch(e){}}
+try{ var saved=JSON.parse(sessionStorage.getItem('mihak')||'null'); if(saved&&saved.token){ S.token=saved.token;S.name=saved.name;S.cls=saved.cls;S.acc=saved.acc;S.exam=saved.exam;S.guest=saved.guest;S.pin=saved.pin; } }catch(e){}
+function persist(){try{sessionStorage.setItem('mihak',JSON.stringify({token:S.token,name:S.name,cls:S.cls,acc:S.acc,exam:S.exam,running:S.running,guest:S.guest,pin:S.pin}));}catch(e){}}
 
 /* ---------- الدخول ---------- */
 $('pin').addEventListener('input',function(){this.value=this.value.replace(/[٠-٩]/g,function(d){return AR.indexOf(d);}).replace(/\D/g,'').slice(0,4);});
@@ -274,7 +280,7 @@ $('loginForm').addEventListener('submit',function(ev){
   call({action:'login',account:acc,pin:pin}).then(function(r){
     $('loginBtn').disabled=false;$('loginBtn').textContent='دخول';
     if(!r.ok){$('loginMsg').textContent=r.err||'تعذّر الدخول';return;}
-    S.token=r.token;S.name=r.name;S.cls=r.cls;S.acc=acc.indexOf('@')<0?acc+'@asrb.moe.gov.sa':acc;S.exam=r.exam;S.maxExits=r.exam.maxExits||3;
+    S.token=r.token;S.name=r.name;S.cls=r.cls;S.acc=acc.indexOf('@')<0?acc+'@asrb.moe.gov.sa':acc;S.pin=pin;S.exam=r.exam;S.maxExits=r.exam.maxExits||3;
     persist();
     if(r.status==='جارٍ'){ startExam(); } else welcome();
   }).catch(function(){$('loginBtn').disabled=false;$('loginBtn').textContent='دخول';$('loginMsg').textContent='تحقق من اتصالك بالإنترنت ثم أعد المحاولة';});
