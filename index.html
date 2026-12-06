@@ -121,6 +121,8 @@ table.qt td{border:1px solid var(--line);padding:4px 14px}
 .loading{text-align:center;color:var(--muted);padding:40px 0}
 .spin{width:34px;height:34px;border:4px solid #d6e4e3;border-top-color:var(--brand);border-radius:50%;animation:sp 1s linear infinite;margin:0 auto 10px}
 @keyframes sp{to{transform:rotate(360deg)}}
+#tBtn{position:fixed;left:16px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:30;width:52px;height:52px;border-radius:50%;border:0;background:var(--gold);color:#3a2600;box-shadow:0 8px 22px rgba(0,0,0,.18);display:flex;align-items:center;justify-content:center}
+body.inexam #tBtn{display:none}
 @media print{body{display:none!important}}
 @media(max-width:380px){body{font-size:16px}.qtext{font-size:17px}.choice{font-size:17px}}
 </style>
@@ -203,6 +205,7 @@ table.qt td{border:1px solid var(--line);padding:4px 14px}
   </div>
 </section>
 
+<button id="tBtn" type="button" aria-label="لوحة المعلم" title="لوحة المعلم"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10 12 5 2 10l10 5 10-5z"/><path d="M6 12v5c3 2 9 2 12 0v-5"/></svg></button>
 <div id="wm" class="hide"></div>
 <div id="veil" class="hide"><div><h2>عُد إلى الاختبار</h2><p>الأسئلة مخفية أثناء مغادرتك الصفحة.</p></div></div>
 <div id="sheet" class="sheet hide"></div>
@@ -215,13 +218,18 @@ var API='https://script.google.com/macros/s/AKfycbxkDoCB2syR1p3Ai9eWmDExLVmofuGG
 var AR='٠١٢٣٤٥٦٧٨٩', L=['أ','ب','ج','د','هـ'];
 function ar(x){return String(x).replace(/[0-9]/g,function(d){return AR[+d];});}
 function $(id){return document.getElementById(id);}
-function show(id){['sLogin','sWelcome','exam','sThanks'].forEach(function(s){$(s).classList.toggle('hide',s!==id);});}
+function show(id){['sLogin','sWelcome','exam','sThanks'].forEach(function(s){$(s).classList.toggle('hide',s!==id);});document.body.classList.toggle('inexam',id==='exam');}
 function call(body,tries){
   tries=tries||3;
   return fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)})
     .then(function(r){return r.json();})
     .catch(function(e){ if(tries>1) return new Promise(function(ok){setTimeout(ok,1200);}).then(function(){return call(body,tries-1);}); throw e; });
 }
+window.MIHAK={call:call,ar:ar};
+$('tBtn').onclick=function(){
+  if(window.MIHAK_T) return window.MIHAK_T.open();
+  var sc=document.createElement('script');sc.src='teacher.js?v=1';sc.onload=function(){window.MIHAK_T.open();};document.head.appendChild(sc);
+};
 var S={token:null,name:'',cls:'',acc:'',total:0,items:[],answers:[],pending:{},cur:0,deadline:0,skew:0,exits:0,maxExits:3,done:false,loadingFrom:{}};
 try{ var saved=JSON.parse(sessionStorage.getItem('mihak')||'null'); if(saved&&saved.token){ S.token=saved.token;S.name=saved.name;S.cls=saved.cls;S.acc=saved.acc;S.exam=saved.exam; } }catch(e){}
 function persist(){try{sessionStorage.setItem('mihak',JSON.stringify({token:S.token,name:S.name,cls:S.cls,acc:S.acc,exam:S.exam,running:S.running}));}catch(e){}}

@@ -1,0 +1,437 @@
+/* مِحك — لوحة المعلم */
+(function () {
+'use strict';
+var M = window.MIHAK, ar = M.ar, call = M.call;
+var T = { token: null, data: null, tab: 'home', cls: 'الكل', q: '', charts: [] };
+var LIBS = { chart: 'lib/chart.umd.js', pdf: 'lib/html2pdf.bundle.min.js', xlsx: 'lib/xlsx.core.min.js' };
+var loaded = {};
+function lib(k) {
+  if (loaded[k]) return loaded[k];
+  loaded[k] = new Promise(function (ok, no) { var s = document.createElement('script'); s.src = LIBS[k]; s.onload = ok; s.onerror = no; document.head.appendChild(s); });
+  return loaded[k];
+}
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+function fmt(ms) { if (!ms) return '—'; var d = new Date(ms); return ar(d.getFullYear() + '/' + (d.getMonth() + 1) + '/' + d.getDate() + ' ' + ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2)); }
+function toLocal(ms) { if (!ms) return ''; var d = new Date(ms); return new Date(ms - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16); }
+function fromLocal(v) { return v ? new Date(v).getTime() : 0; }
+function r1(x) { return Math.round(x * 10) / 10; }
+var BRAND = '#0f5c5a', GOLD = '#e3a23b', RED = '#b03a2e';
+var TEACHER = 'محمد آل سحمان';
+
+/* ---------- الأنماط ---------- */
+var css = document.createElement('style');
+css.textContent = [
+'#tp{position:fixed;inset:0;z-index:90;background:#f6f4ef;overflow:auto;-webkit-user-select:none;user-select:none}',
+'#tp .tb{position:sticky;top:0;z-index:5;background:#0f5c5a;color:#fff;padding:10px 16px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}',
+'#tp .tb h2{margin:0;font-size:20px}#tp .tb h2 span{color:#e3a23b}',
+'#tp .tb .sp{flex:1}#tp .x{background:rgba(255,255,255,.14);border:0;color:#fff;border-radius:10px;padding:5px 12px;font-size:14px}',
+'#tp .tabs{display:flex;gap:6px;overflow:auto;padding:10px 14px;background:#fff;border-bottom:1px solid #e3e8ee;position:sticky;top:52px;z-index:4}',
+'#tp .tabs button{border:1px solid #e3e8ee;background:#fff;border-radius:999px;padding:5px 14px;font-size:14px;white-space:nowrap;color:#1d2b3a}',
+'#tp .tabs button.on{background:#0f5c5a;border-color:#0f5c5a;color:#fff}',
+'#tp main{max-width:1100px;margin:0 auto;padding:16px 14px 60px}',
+'#tp .card{background:#fff;border:1px solid #e3e8ee;border-radius:18px;padding:16px;margin-bottom:14px}',
+'#tp .card h3{margin:0 0 10px;font-size:17px}',
+'#tp .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:14px}',
+'#tp .kpi{background:#fff;border:1px solid #e3e8ee;border-radius:16px;padding:12px;text-align:center}',
+'#tp .kpi b{display:block;font-family:"Graphik Arabic";font-size:26px;color:#0f5c5a;line-height:1.3}#tp .kpi small{color:#6b7a89;font-size:13px}',
+'#tp .grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}@media(max-width:760px){#tp .grid2{grid-template-columns:1fr}}',
+'#tp label{display:block;font-size:13px;color:#6b7a89;margin:10px 0 4px}',
+'#tp input,#tp select{font-family:inherit;font-size:16px;padding:9px 12px;border:1.5px solid #e3e8ee;border-radius:12px;width:100%;background:#fbfcfd;color:#1d2b3a}',
+'#tp .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}',
+'#tp .b{border:0;border-radius:12px;padding:9px 16px;font-size:15px;font-family:"Graphik Arabic";font-weight:600;background:#0f5c5a;color:#fff}',
+'#tp .b.g{background:#e3a23b;color:#3a2600}#tp .b.l{background:#eaf1f1;color:#0f5c5a}#tp .b.r{background:#fbeceb;color:#b03a2e}',
+'#tp .b:disabled{opacity:.5}',
+'#tp .chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}#tp .chips button{border:1px solid #e3e8ee;background:#fff;border-radius:999px;padding:3px 12px;font-size:14px}#tp .chips button.on{background:#e3a23b;border-color:#e3a23b;color:#3a2600}',
+'#tp table{width:100%;border-collapse:collapse;font-size:14.5px}#tp th{background:#f1f6f6;color:#0f5c5a;font-weight:600;padding:8px;text-align:right;position:sticky;top:0}',
+'#tp td{border-top:1px solid #eef1f4;padding:7px 8px}#tp tr.click{cursor:pointer}#tp tr.click:hover td{background:#fafcfc}',
+'#tp .st{display:inline-block;border-radius:999px;padding:0 10px;font-size:12.5px}',
+'#tp .st.n{background:#eef1f4;color:#6b7a89}#tp .st.r{background:#fff4e0;color:#8a5a00}#tp .st.d{background:#e8f6ee;color:#1e8449}',
+'#tp .tw{overflow:auto;max-height:65vh;border:1px solid #e3e8ee;border-radius:14px}',
+'#tp .msg{font-size:14px;margin-top:8px;min-height:20px}#tp .ok{color:#1e8449}#tp .er{color:#b03a2e}',
+'#tp .drawer{position:fixed;inset:0;z-index:95;background:rgba(10,30,30,.45);display:flex;justify-content:flex-start}',
+'#tp .drawer .in{background:#fff;width:100%;max-width:440px;height:100%;overflow:auto;padding:18px}',
+'#tp .bars{display:grid;gap:7px}#tp .bar{display:grid;grid-template-columns:150px 1fr 48px;gap:8px;align-items:center;font-size:14px}',
+'#tp .bar i{display:block;height:12px;border-radius:6px;background:#eef1f4;overflow:hidden}#tp .bar i s{display:block;height:100%;background:#0f5c5a}',
+'#tp .note{background:#fff7e6;border:1px solid #f1d9a6;border-radius:12px;padding:10px 14px;font-size:14px}',
+'#tp canvas{max-height:300px}',
+'.tlogin{max-width:380px;margin:12vh auto 0}',
+'.pdfwrap{position:absolute;left:0;top:0;width:0;height:0;overflow:hidden}',
+'.html2pdf__overlay{direction:ltr!important;display:block!important}',
+'.html2pdf__container{position:absolute!important;left:0!important;right:auto!important;top:0!important;margin:0!important;transform:none!important}',
+'.pdfdoc{width:716px;box-sizing:border-box;background:#fff;color:#1d2b3a;direction:rtl;font-family:"Expo Arabic";font-size:13px;line-height:1.7;padding:0}',
+'.pdfdoc h1{font-family:"Graphik Arabic";font-size:22px;margin:0;color:#0f5c5a}.pdfdoc h2{font-family:"Graphik Arabic";font-size:16px;margin:16px 0 6px;color:#0f5c5a}',
+'.pdfdoc .hd{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:3px solid #0f5c5a;padding-bottom:8px;margin-bottom:10px}',
+'.pdfdoc .hd small{color:#6b7a89}',
+'.pdfdoc table{width:100%;border-collapse:collapse;font-size:12.5px}.pdfdoc th{background:#0f5c5a;color:#fff;padding:5px 6px;font-weight:600}',
+'.pdfdoc td{border:1px solid #dfe5ea;padding:4px 6px;text-align:center}.pdfdoc td.nm{text-align:right}.pdfdoc tr:nth-child(even) td{background:#f7fafa}',
+'.pdfdoc tr{page-break-inside:avoid}.pdfdoc .kp{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.pdfdoc .kp div{border:1px solid #dfe5ea;border-radius:10px;padding:6px;text-align:center}',
+'.pdfdoc .kp b{display:block;font-family:"Graphik Arabic";font-size:20px;color:#0f5c5a}.pdfdoc .ft{margin-top:18px;display:flex;justify-content:space-between;color:#6b7a89;font-size:12px}',
+'.pdfdoc img{max-width:100%}.pdfdoc .avoid{page-break-inside:avoid}'
+].join('\n');
+document.head.appendChild(css);
+
+/* ---------- الهيكل ---------- */
+var root = document.createElement('div'); root.id = 'tp'; root.className = 'hide'; document.body.appendChild(root);
+function $(s) { return root.querySelector(s); }
+function open() { root.classList.remove('hide'); document.body.style.overflow = 'hidden'; if (T.token) loadData(); else loginView(); }
+function close() { root.classList.add('hide'); document.body.style.overflow = ''; clearInterval(T.auto); }
+function frame(inner) {
+  var tabs = [['home', 'المتابعة'], ['settings', 'الإعدادات'], ['students', 'الطلاب'], ['analysis', 'التحليل'], ['export', 'التصدير'], ['log', 'السجل']];
+  root.innerHTML = '<div class="tb"><h2 class="gh">مِحك<span>.</span> لوحة المعلم</h2><span class="sp"></span><button class="x" id="tRef">تحديث</button><button class="x" id="tOut">خروج</button><button class="x" id="tClose">إغلاق ✕</button></div>' +
+    '<div class="tabs">' + tabs.map(function (t) { return '<button data-t="' + t[0] + '" class="' + (T.tab === t[0] ? 'on' : '') + '">' + t[1] + '</button>'; }).join('') + '</div><main id="tMain">' + inner + '</main>';
+  [].forEach.call(root.querySelectorAll('.tabs button'), function (b) { b.onclick = function () { T.tab = b.getAttribute('data-t'); render(); }; });
+  $('#tClose').onclick = close; $('#tRef').onclick = loadData;
+  $('#tOut').onclick = function () { T.token = null; try { sessionStorage.removeItem('mihak_t'); } catch (e) {} close(); };
+}
+try { T.token = sessionStorage.getItem('mihak_t'); } catch (e) {}
+
+function loginView(msg) {
+  root.innerHTML = '<div class="tb"><h2 class="gh">مِحك<span>.</span> لوحة المعلم</h2><span class="sp"></span><button class="x" id="tClose">إغلاق ✕</button></div>' +
+    '<main><div class="card tlogin"><h3>دخول المعلم</h3><label>كلمة المرور</label><input type="password" id="tPw" autocomplete="current-password">' +
+    '<p class="note" style="margin-top:10px">أول دخول يعيّن كلمة المرور التي تكتبها (٦ أحرف فأكثر)، فاحفظها جيدًا.</p>' +
+    '<button class="b" id="tGo" style="width:100%;margin-top:10px">دخول</button><div class="msg er" id="tMsg">' + esc(msg || '') + '</div></div></main>';
+  $('#tClose').onclick = close;
+  var go = function () {
+    var pw = $('#tPw').value; $('#tGo').disabled = true;
+    call({ action: 'tlogin', password: pw }).then(function (r) {
+      $('#tGo').disabled = false;
+      if (!r.ok) { $('#tMsg').textContent = r.err; return; }
+      T.token = r.token; try { sessionStorage.setItem('mihak_t', r.token); } catch (e) {}
+      loadData();
+    }).catch(function () { $('#tGo').disabled = false; $('#tMsg').textContent = 'تحقق من الاتصال'; });
+  };
+  $('#tGo').onclick = go; $('#tPw').onkeydown = function (e) { if (e.key === 'Enter') go(); };
+  setTimeout(function () { $('#tPw').focus(); }, 50);
+}
+
+function api(body) {
+  body.token = T.token;
+  return call(body).then(function (r) {
+    if (!r.ok && /جلسة المعلم|حدث خطأ/.test(r.err || '') && body.action === 'tdata') { T.token = null; loginView('انتهت الجلسة، ادخل مرة أخرى'); throw new Error('session'); }
+    return r;
+  });
+}
+function loadData() {
+  if (!T.data) root.innerHTML = '<div class="loading" style="padding-top:30vh"><div class="spin"></div>جارٍ تحميل البيانات…</div>';
+  return api({ action: 'tdata' }).then(function (r) {
+    if (!r.ok) { loginView(r.err); return; }
+    T.data = r; T.bankUnit = {}; r.bank.forEach(function (b) { T.bankUnit[b.id] = b.unit; });
+    T.units = []; r.bank.slice().sort(function (a, b) { return a.id - b.id; }).forEach(function (b) { if (T.units.indexOf(b.unit) < 0) T.units.push(b.unit); });
+    render();
+  }).catch(function (e) { if (e.message !== 'session') loginView('تعذّر الاتصال'); });
+}
+
+/* ---------- حسابات ---------- */
+function list() {
+  return T.data.students.filter(function (s) { return T.cls === 'الكل' || s.cls === T.cls; });
+}
+function classes() { var c = []; T.data.students.forEach(function (s) { if (c.indexOf(s.cls) < 0) c.push(s.cls); }); return c.sort(); }
+function stats(arr) {
+  var done = arr.filter(function (s) { return s.status === 'أُرسل' && s.s20 !== null; }), v = done.map(function (s) { return +s.s20; }).sort(function (a, b) { return a - b; });
+  var n = v.length, sum = v.reduce(function (a, b) { return a + b; }, 0);
+  return { all: arr.length, done: n, run: arr.filter(function (s) { return s.status === 'جارٍ'; }).length, notyet: arr.filter(function (s) { return s.status === 'لم يبدأ'; }).length,
+    mean: n ? r1(sum / n) : 0, median: n ? (n % 2 ? v[(n - 1) / 2] : r1((v[n / 2 - 1] + v[n / 2]) / 2)) : 0, max: n ? v[n - 1] : 0, min: n ? v[0] : 0,
+    pass: n ? Math.round(100 * v.filter(function (x) { return x >= 10; }).length / n) : 0,
+    sd: n ? r1(Math.sqrt(v.reduce(function (a, x) { return a + (x - sum / n) * (x - sum / n); }, 0) / n)) : 0, vals: v };
+}
+function unitStats(arr) {
+  var u = {}; T.units.forEach(function (n) { u[n] = { right: 0, total: 0 }; });
+  arr.forEach(function (s) { if (s.result && s.result.perUnit) for (var k in s.result.perUnit) { if (!u[k]) u[k] = { right: 0, total: 0 }; u[k].right += s.result.perUnit[k].right; u[k].total += s.result.perUnit[k].total; } });
+  return T.units.map(function (n) { return { unit: n, pct: u[n].total ? Math.round(100 * u[n].right / u[n].total) : 0 }; });
+}
+function itemStats(arr) {
+  var q = {}; T.data.bank.forEach(function (b) { q[b.id] = { id: b.id, unit: b.unit, right: 0, total: 0, blank: 0 }; });
+  arr.forEach(function (s) { if (s.result && s.result.detail) s.result.detail.forEach(function (d) { var x = q[d[0]]; if (!x) return; x.total++; if (d[3]) x.right++; if (d[1] === null) x.blank++; }); });
+  return Object.keys(q).map(function (k) { var x = q[k]; x.pct = x.total ? Math.round(100 * x.right / x.total) : 0; return x; }).sort(function (a, b) { return a.id - b.id; });
+}
+function badge(s) { var c = s.status === 'أُرسل' ? 'd' : s.status === 'جارٍ' ? 'r' : 'n'; return '<span class="st ' + c + '">' + esc(s.status) + '</span>'; }
+function chips() { return '<div class="chips">' + ['الكل'].concat(classes()).map(function (c) { return '<button data-c="' + esc(c) + '" class="' + (T.cls === c ? 'on' : '') + '">' + esc(c) + '</button>'; }).join('') + '</div>'; }
+function bindChips() { [].forEach.call(root.querySelectorAll('.chips button'), function (b) { b.onclick = function () { T.cls = b.getAttribute('data-c'); render(); }; }); }
+
+/* ---------- العرض ---------- */
+function render() {
+  T.charts.forEach(function (c) { c.destroy(); }); T.charts = [];
+  clearInterval(T.auto);
+  var f = { home: vHome, settings: vSettings, students: vStudents, analysis: vAnalysis, export: vExport, log: vLog }[T.tab];
+  f();
+}
+function vHome() {
+  var st = stats(list()), cfg = T.data.settings, open = cfg.isOpen === 'نعم';
+  var h = chips() + '<div class="kpis">' +
+    '<div class="kpi"><b>' + ar(st.all) + '</b><small>طالبًا</small></div>' +
+    '<div class="kpi"><b>' + ar(st.notyet) + '</b><small>لم يبدأ</small></div>' +
+    '<div class="kpi"><b style="color:#8a5a00">' + ar(st.run) + '</b><small>يختبر الآن</small></div>' +
+    '<div class="kpi"><b style="color:#1e8449">' + ar(st.done) + '</b><small>أرسل</small></div>' +
+    '<div class="kpi"><b>' + ar(st.mean) + '</b><small>المتوسط من ٢٠</small></div></div>' +
+    '<div class="card"><h3>حالة الاختبار: <span style="color:' + (open ? '#1e8449' : RED) + '">' + (open ? 'مفتوح' : 'مغلق') + '</span></h3>' +
+    '<div class="row" style="font-size:14px;color:#6b7a89">من ' + fmt(cfg.startAt) + ' إلى ' + fmt(cfg.endAt) + ' — المدة ' + ar(cfg.durationMin) + ' دقيقة</div>' +
+    '<div class="row" style="margin-top:10px"><button class="b ' + (open ? 'r' : 'g') + '" id="tToggle">' + (open ? 'إغلاق الاختبار' : 'فتح الاختبار الآن') + '</button><button class="b l" id="tToSet">تعديل الموعد والمدة</button></div><div class="msg" id="hMsg"></div></div>' +
+    '<div class="card"><h3>يختبرون الآن</h3>' + runningTable() + '</div>' +
+    '<p class="note">تتحدّث هذه الصفحة تلقائيًا كل ٣٠ ثانية.</p>';
+  frame(h); bindChips();
+  $('#tToSet').onclick = function () { T.tab = 'settings'; render(); };
+  $('#tToggle').onclick = function () {
+    var x = { isOpen: !open };
+    if (!open && !cfg.startAt) x.startAt = Date.now() - 60000;
+    $('#tToggle').disabled = true;
+    api({ action: 'tsettings', settings: x }).then(function (r) { if (r.ok) loadData(); else $('#hMsg').innerHTML = '<span class="er">' + esc(r.err) + '</span>'; });
+  };
+  bindRows();
+  T.auto = setInterval(function () { if (T.tab === 'home' && !root.classList.contains('hide')) loadData(); }, 30000);
+}
+function runningTable() {
+  var now = T.data.now, run = list().filter(function (s) { return s.status === 'جارٍ'; });
+  if (!run.length) return '<p style="color:#6b7a89;margin:0">لا أحد يختبر الآن.</p>';
+  return '<div class="tw"><table><tr><th>الاسم</th><th>الفصل</th><th>بدأ</th><th>مضى</th><th>خروج</th></tr>' + run.map(function (s) {
+    return '<tr class="click" data-a="' + s.acc + '"><td>' + esc(s.name) + '</td><td>' + esc(s.cls) + '</td><td>' + fmt(s.start) + '</td><td>' + ar(Math.round((now - s.start) / 60000)) + ' د</td><td>' + (s.exits ? '<b style="color:' + RED + '">' + ar(s.exits) + '</b>' : '٠') + '</td></tr>';
+  }).join('') + '</table></div>';
+}
+function vSettings() {
+  var c = T.data.settings;
+  var h = '<div class="card"><h3>موعد الاختبار ومدته</h3>' +
+    '<label>عنوان الاختبار</label><input id="sTitle" value="' + esc(c.examTitle) + '">' +
+    '<div class="grid2"><div><label>يبدأ من</label><input type="datetime-local" id="sStart" value="' + toLocal(c.startAt) + '"></div>' +
+    '<div><label>ينتهي في (آخر وقت للدخول والإرسال)</label><input type="datetime-local" id="sEnd" value="' + toLocal(c.endAt) + '"></div></div>' +
+    '<div class="grid2"><div><label>مدة الاختبار لكل طالب (دقيقة)</label><input type="number" id="sDur" min="5" max="300" value="' + c.durationMin + '"></div>' +
+    '<div><label>الحالة</label><select id="sOpen"><option value="1"' + (c.isOpen === 'نعم' ? ' selected' : '') + '>مفتوح</option><option value="0"' + (c.isOpen !== 'نعم' ? ' selected' : '') + '>مغلق</option></select></div></div>' +
+    '<p class="note" style="margin-top:12px">يبدأ وقت كل طالب لحظة ضغطه «ابدأ الاختبار»، ولا يتجاوز وقت الانتهاء العام. الطالب الذي تمدّد له يُضاف وقته إلى المدة وإلى وقت الانتهاء.</p>' +
+    '<div class="row"><button class="b" id="sSave">حفظ الإعدادات</button></div><div class="msg" id="sMsg"></div></div>';
+  frame(h);
+  $('#sSave').onclick = function () {
+    var x = { examTitle: $('#sTitle').value.trim(), startAt: fromLocal($('#sStart').value), endAt: fromLocal($('#sEnd').value), durationMin: +$('#sDur').value, isOpen: $('#sOpen').value === '1' };
+    if (x.startAt && x.endAt && x.endAt <= x.startAt) { $('#sMsg').innerHTML = '<span class="er">وقت الانتهاء يجب أن يكون بعد وقت البدء</span>'; return; }
+    $('#sSave').disabled = true;
+    api({ action: 'tsettings', settings: x }).then(function (r) {
+      $('#sSave').disabled = false;
+      if (r.ok) { $('#sMsg').innerHTML = '<span class="ok">حُفظت الإعدادات</span>'; T.data.settings = { examTitle: x.examTitle, startAt: x.startAt, endAt: x.endAt, durationMin: x.durationMin, isOpen: x.isOpen ? 'نعم' : 'لا' }; }
+      else $('#sMsg').innerHTML = '<span class="er">' + esc(r.err) + '</span>';
+    });
+  };
+}
+function vStudents() {
+  var rows = list().filter(function (s) { return !T.q || s.name.indexOf(T.q) >= 0 || s.acc.indexOf(T.q.toLowerCase()) >= 0; });
+  var h = chips() + '<div class="card"><div class="row" style="margin-bottom:10px"><input id="qS" placeholder="ابحث بالاسم أو الحساب" value="' + esc(T.q) + '" style="max-width:320px"></div>' +
+    '<div class="tw"><table><tr><th>#</th><th>الاسم</th><th>الفصل</th><th>الحالة</th><th>من ٦٨</th><th>من ٢٠</th><th>خروج</th><th>إضافي</th><th>الرمز</th></tr>' +
+    rows.map(function (s, i) {
+      return '<tr class="click" data-a="' + s.acc + '"><td>' + ar(i + 1) + '</td><td>' + esc(s.name) + '</td><td>' + esc(s.cls) + '</td><td>' + badge(s) + '</td><td>' + (s.score === null ? '—' : ar(s.score)) + '</td><td><b>' + (s.s20 === null ? '—' : ar(s.s20)) + '</b></td><td>' + ar(s.exits) + '</td><td>' + (s.extra ? ar(s.extra) + ' د' : '—') + '</td><td>' + ar(s.pin) + '</td></tr>';
+    }).join('') + '</table></div><p style="font-size:13px;color:#6b7a89;margin:8px 0 0">اضغط على أي طالب لتمديد وقته، أو إعادة فتح الاختبار له، أو تغيير رمزه، أو تنزيل تقريره.</p></div>';
+  frame(h); bindChips(); bindRows();
+  var q = $('#qS'); q.oninput = function () { T.q = q.value.trim(); var pos = q.selectionStart; vStudents(); var n = $('#qS'); n.focus(); n.setSelectionRange(pos, pos); };
+}
+function bindRows() { [].forEach.call(root.querySelectorAll('tr.click'), function (tr) { tr.onclick = function () { studentDrawer(tr.getAttribute('data-a')); }; }); }
+function studentDrawer(acc) {
+  var s = T.data.students.filter(function (x) { return x.acc === acc; })[0]; if (!s) return;
+  var d = document.createElement('div'); d.className = 'drawer';
+  var us = s.result ? unitStats([s]) : null;
+  d.innerHTML = '<div class="in"><div class="row"><h3 style="margin:0;flex:1">' + esc(s.name) + '</h3><button class="b l" id="dX">✕</button></div>' +
+    '<p style="margin:4px 0;color:#6b7a89;font-size:14px">' + esc(s.cls) + ' — <span dir="ltr">' + esc(s.acc) + '</span></p>' +
+    '<p style="margin:4px 0">' + badge(s) + ' ' + (s.s20 !== null ? ' الدرجة: <b>' + ar(s.s20) + '</b> من ٢٠ (' + ar(s.score) + ' من ٦٨)' : '') + '</p>' +
+    '<p style="margin:4px 0;font-size:14px;color:#6b7a89">البدء: ' + fmt(s.start) + ' — الإرسال: ' + fmt(s.sent) + ' — مرات الخروج: ' + ar(s.exits) + '</p>' +
+    (us ? '<div class="card" style="margin-top:10px"><h3>إتقان الوحدات</h3><div class="bars">' + us.map(function (u) { return '<div class="bar"><span>' + esc(u.unit) + '</span><i><s style="width:' + u.pct + '%;background:' + (u.pct >= 50 ? BRAND : RED) + '"></s></i><b>' + ar(u.pct) + '٪</b></div>'; }).join('') + '</div><button class="b g" id="dRep" style="margin-top:12px;width:100%">تقرير الطالب PDF</button></div>' : '') +
+    '<div class="card"><h3>تمديد الوقت</h3><div class="row"><button class="b l" data-m="5">٥ دقائق</button><button class="b l" data-m="10">١٠ دقائق</button><button class="b l" data-m="15">١٥ دقيقة</button><button class="b l" data-m="30">٣٠ دقيقة</button></div><p style="font-size:13px;color:#6b7a89;margin:6px 0 0">الإضافي الحالي: ' + ar(s.extra) + ' دقيقة</p></div>' +
+    '<div class="card"><h3>فتح خاص (لغائب أو معذور)</h3><label>من</label><input type="datetime-local" id="dFrom" value="' + toLocal(s.ownFrom) + '"><label>إلى</label><input type="datetime-local" id="dTo" value="' + toLocal(s.ownTo) + '">' +
+    '<div class="row" style="margin-top:10px"><button class="b" id="dWin">حفظ الفتح الخاص</button><button class="b l" id="dWinClr">إلغاؤه</button></div></div>' +
+    '<div class="card"><h3>إعادة الاختبار</h3><div class="row"><button class="b r" id="dReopen">إعادة فتح من البداية</button>' + (s.status === 'أُرسل' ? '<button class="b l" id="dResume">استئناف بإجاباته السابقة</button>' : '') + '</div>' +
+    '<p style="font-size:13px;color:#6b7a89;margin:6px 0 0">«إعادة الفتح» تمسح إجاباته ودرجته ويبدأ من جديد. «الاستئناف» يعيده إلى الاختبار بإجاباته، مفيد إذا أُرسل اختباره آليًا بالخطأ.</p></div>' +
+    '<div class="card"><h3>رمز الدخول</h3><div class="row"><input id="dPin" inputmode="numeric" maxlength="4" value="' + esc(s.pin) + '" style="max-width:120px;direction:ltr"><button class="b" id="dPinSave">حفظ الرمز</button></div></div>' +
+    '<div class="msg" id="dMsg"></div></div>';
+  root.appendChild(d);
+  var msg = function (t, ok) { d.querySelector('#dMsg').innerHTML = '<span class="' + (ok ? 'ok' : 'er') + '">' + esc(t) + '</span>'; };
+  var act = function (body, okText, confirmText) {
+    if (confirmText && !window.confirm(confirmText)) return;
+    body.action = 'tstudent'; body.account = s.acc;
+    api(body).then(function (r) { if (r.ok) { msg(okText, true); loadData().then(function () { d.remove(); studentDrawer(acc); }); } else msg(r.err); }).catch(function () { msg('تعذّر الاتصال'); });
+  };
+  d.onclick = function (e) { if (e.target === d) d.remove(); };
+  d.querySelector('#dX').onclick = function () { d.remove(); };
+  [].forEach.call(d.querySelectorAll('[data-m]'), function (b) { b.onclick = function () { act({ op: 'extend', minutes: +b.getAttribute('data-m') }, 'تم التمديد'); }; });
+  d.querySelector('#dWin').onclick = function () { var f = fromLocal(d.querySelector('#dFrom').value), t = fromLocal(d.querySelector('#dTo').value); if (!f || !t || t <= f) return msg('حدّد وقتًا صحيحًا للبداية والنهاية'); act({ op: 'window', from: f, to: t }, 'حُفظ الفتح الخاص'); };
+  d.querySelector('#dWinClr').onclick = function () { act({ op: 'window', from: 0, to: 0 }, 'أُلغي الفتح الخاص'); };
+  d.querySelector('#dReopen').onclick = function () { act({ op: 'reopen' }, 'أُعيد فتح الاختبار', 'سيُمسح ما أجاب به الطالب ودرجته، ويبدأ الاختبار من جديد. متابعة؟'); };
+  if (d.querySelector('#dResume')) d.querySelector('#dResume').onclick = function () { act({ op: 'resume' }, 'أُعيد الطالب إلى اختباره', 'سيعود الطالب إلى اختباره بإجاباته السابقة، وتُلغى درجته الحالية حتى يرسل من جديد. متابعة؟'); };
+  d.querySelector('#dPinSave').onclick = function () { var p = d.querySelector('#dPin').value.replace(/\D/g, ''); if (p.length !== 4) return msg('الرمز أربعة أرقام'); act({ op: 'pin', pin: p }, 'حُفظ الرمز الجديد'); };
+  if (d.querySelector('#dRep')) d.querySelector('#dRep').onclick = function () { studentPDF(s); };
+}
+function vAnalysis() {
+  var arr = list(), st = stats(arr);
+  if (!st.done) { frame(chips() + '<div class="card"><p style="margin:0">لا توجد نتائج بعد في هذا الاختيار.</p></div>'); bindChips(); return; }
+  var items = itemStats(arr), hard = items.slice().sort(function (a, b) { return a.pct - b.pct; }).slice(0, 10);
+  var h = chips() + '<div class="kpis">' +
+    kp(st.done, 'أرسلوا') + kp(st.mean, 'المتوسط') + kp(st.median, 'الوسيط') + kp(st.max, 'الأعلى') + kp(st.min, 'الأدنى') + kp(st.sd, 'الانحراف المعياري') + kp(st.pass + '٪', 'نسبة النجاح (١٠ فأعلى)') + '</div>' +
+    '<div class="grid2"><div class="card"><h3>توزيع الدرجات (من ٢٠)</h3><canvas id="c1"></canvas></div><div class="card"><h3>متوسط كل فصل</h3><canvas id="c2"></canvas></div></div>' +
+    '<div class="card"><h3>إتقان الوحدات</h3><canvas id="c3"></canvas></div>' +
+    '<div class="card"><h3>أصعب عشرة أسئلة</h3><div class="tw"><table><tr><th>السؤال (ترتيبه في النموذج الأصلي)</th><th>الوحدة</th><th>نسبة الإجابة الصحيحة</th><th>تركوه</th></tr>' +
+    hard.map(function (x) { return '<tr><td>س' + ar(x.id) + '</td><td>' + esc(x.unit) + '</td><td><b style="color:' + (x.pct < 40 ? RED : BRAND) + '">' + ar(x.pct) + '٪</b></td><td>' + ar(x.blank) + '</td></tr>'; }).join('') + '</table></div></div>' +
+    '<div class="card"><h3>كل الأسئلة</h3><canvas id="c4" style="max-height:340px"></canvas></div>';
+  frame(h); bindChips();
+  lib('chart').then(function () {
+    Chart.defaults.font.family = 'Expo Arabic'; Chart.defaults.color = '#1d2b3a';
+    var cs = classes(), cm = cs.map(function (c) { return stats(T.data.students.filter(function (s) { return s.cls === c; })).mean; });
+    var us = unitStats(arr);
+    T.charts.push(chart('c1', distChart(st.vals)));
+    T.charts.push(chart('c2', { type: 'bar', data: { labels: cs, datasets: [{ data: cm, backgroundColor: GOLD, borderRadius: 8 }] }, options: base(20) }));
+    T.charts.push(chart('c3', { type: 'bar', data: { labels: us.map(function (u) { return u.unit; }), datasets: [{ data: us.map(function (u) { return u.pct; }), backgroundColor: us.map(function (u) { return u.pct >= 50 ? BRAND : RED; }), borderRadius: 6 }] }, options: base(100, true) }));
+    T.charts.push(chart('c4', { type: 'bar', data: { labels: items.map(function (x) { return ar(x.id); }), datasets: [{ data: items.map(function (x) { return x.pct; }), backgroundColor: items.map(function (x) { return x.pct >= 50 ? BRAND : RED; }) }] }, options: base(100) }));
+  });
+}
+function kp(v, t) { return '<div class="kpi"><b>' + ar(v) + '</b><small>' + t + '</small></div>'; }
+function base(max, horiz) {
+  return { indexAxis: horiz ? 'y' : 'x', animation: false, responsive: true, maintainAspectRatio: true, plugins: { legend: { display: false } },
+    scales: { x: horiz ? { min: 0, max: max, ticks: { callback: function (v) { return ar(v); } } } : { ticks: { autoSkip: false } }, y: horiz ? { ticks: { font: { size: 12 } } } : { min: 0, max: max, ticks: { callback: function (v) { return ar(v); } } } } };
+}
+function distChart(vals) {
+  var bins = ['٠–٤', '٥–٩', '١٠–١٢', '١٣–١٥', '١٦–١٨', '١٩–٢٠'], lim = [[0, 4], [5, 9], [10, 12], [13, 15], [16, 18], [19, 20]];
+  var cnt = lim.map(function (l) { return vals.filter(function (v) { return v >= l[0] && v <= l[1]; }).length; });
+  var o = base(Math.max.apply(null, cnt) + 1); o.scales.y.max = undefined; o.scales.y.ticks = { precision: 0, callback: function (v) { return ar(v); } };
+  return { type: 'bar', data: { labels: bins, datasets: [{ data: cnt, backgroundColor: [RED, RED, GOLD, BRAND, BRAND, BRAND], borderRadius: 8 }] }, options: o };
+}
+function chart(id, cfg) { var el = typeof id === 'string' ? root.querySelector('#' + id) : id; return new Chart(el, cfg); }
+function vExport() {
+  var h = chips() + '<div class="card"><h3>التصدير والمشاركة</h3><p style="margin:0 0 10px;color:#6b7a89;font-size:14px">يُصدَّر الفصل المختار أعلاه. على الجوال يفتح زر المشاركة قائمة الإرسال (واتساب، البريد…)، وعلى الحاسب يُنزَّل الملف.</p>' +
+    '<div class="grid2">' +
+    '<button class="b" id="e1">كشف الدرجات — PDF</button>' +
+    '<button class="b" id="e2">التحليل العام بالرسوم — PDF</button>' +
+    '<button class="b g" id="e3">ملف Excel (الدرجات والتحليل)</button>' +
+    '<button class="b l" id="e4">تقارير الطلاب الفردية — PDF واحد</button>' +
+    '</div><div class="msg" id="eMsg"></div></div>';
+  frame(h); bindChips();
+  var busy = function (b, f) { b.disabled = true; var t = b.textContent; b.textContent = 'جارٍ الإعداد…'; Promise.resolve().then(f).catch(function (e) { $('#eMsg').innerHTML = '<span class="er">تعذّر التصدير: ' + esc(e.message || e) + '</span>'; }).then(function () { b.disabled = false; b.textContent = t; }); };
+  $('#e1').onclick = function () { busy(this, gradesPDF); };
+  $('#e2').onclick = function () { busy(this, analysisPDF); };
+  $('#e3').onclick = function () { busy(this, excel); };
+  $('#e4').onclick = function () { busy(this, allStudentsPDF); };
+}
+function vLog() {
+  frame('<div class="card"><h3>سجل الأحداث (آخر ٤٠٠)</h3><div id="lg" class="loading"><div class="spin"></div></div></div>');
+  api({ action: 'tlog' }).then(function (r) {
+    if (!r.ok) return;
+    root.querySelector('#lg').outerHTML = '<div class="tw"><table><tr><th>الوقت</th><th>الطالب</th><th>الحدث</th><th>تفاصيل</th></tr>' + r.rows.map(function (x) {
+      var s = T.data.students.filter(function (y) { return y.acc === String(x[1]).toLowerCase(); })[0];
+      return '<tr><td>' + fmt(x[0]) + '</td><td>' + esc(s ? s.name : x[1]) + '</td><td>' + esc(x[2]) + '</td><td style="font-size:12px;color:#6b7a89">' + esc(String(x[3]).slice(0, 80)) + '</td></tr>';
+    }).join('') + '</table></div>';
+  });
+}
+
+/* ---------- التصدير ---------- */
+function scopeName() { return T.cls === 'الكل' ? 'جميع الفصول' : T.cls; }
+function header(title) {
+  var c = T.data.settings;
+  return '<div class="hd"><div><h1>' + title + '</h1><small>' + esc(c.examTitle) + ' — ' + esc(scopeName()) + '</small></div><div style="text-align:left"><b style="font-family:Graphik Arabic;color:#0f5c5a;font-size:20px">مِحك<span style="color:#e3a23b">.</span></b><br><small data-keep dir="ltr" style="display:inline-block">' + fmt(Date.now()) + '</small></div></div>';
+}
+function footer() { return '<div class="ft"><span>معلم المادة: ' + TEACHER + '</span><span>التوقيع: ....................</span></div>'; }
+function sorted(arr) { return arr.slice().sort(function (a, b) { return a.cls === b.cls ? a.name.localeCompare(b.name, 'ar') : a.cls.localeCompare(b.cls, 'ar'); }); }
+var PDFOPT = { margin: [10, 10, 12, 10], image: { type: 'jpeg', quality: 0.95 }, html2canvas: { scale: 2, useCORS: true, backgroundColor: '#ffffff', scrollX: 0, scrollY: 0, windowWidth: 1400 },
+  jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }, pagebreak: { mode: ['css', 'legacy'], avoid: ['tr', '.avoid'] } };
+/* parts: نص HTML أو قائمة نصوص؛ كل جزء يُرسم وحده ثم تُضم الصفحات (لتجنب حد حجم اللوحة في الملفات الطويلة) */
+function makePDF(parts, name) {
+  if (typeof parts === 'string') parts = [parts];
+  return lib('pdf').then(function () { return document.fonts ? document.fonts.ready : null; }).then(function () {
+    var wrap = document.createElement('div'); wrap.className = 'pdfwrap'; document.body.appendChild(wrap);
+    var els = parts.map(function (h) { var el = document.createElement('div'); el.className = 'pdfdoc'; el.innerHTML = h; wrap.appendChild(el); splitWords(el); return el; });
+    var w = html2pdf().set(PDFOPT).from(els[0]).toPdf();
+    els.slice(1).forEach(function (el) { w = w.get('pdf').then(function (pdf) { pdf.addPage(); }).from(el).toContainer().toCanvas().toPdf(); });
+    return w.outputPdf('blob').then(function (blob) { wrap.remove(); return share(blob, name, 'application/pdf'); }, function (e) { wrap.remove(); throw e; });
+  });
+}
+/* html2canvas يُسقط المسافات بين الكلمات العربية؛ نجعل كل كلمة عنصرًا مستقلًا ليحفظ المتصفح مواضعها */
+function splitWords(root) {
+  var w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null), nodes = [], n;
+  while ((n = w.nextNode())) if (/\S\s+\S|[:،.؛!؟,]/.test(n.nodeValue) && !n.parentNode.closest('[data-keep]')) nodes.push(n);
+  nodes.forEach(function (t) {
+    var frag = document.createDocumentFragment();
+    t.nodeValue.split(/(\s+)/).forEach(function (part) {
+      if (!part) return;
+      if (/^\s+$/.test(part)) frag.appendChild(document.createTextNode(' '));
+      else part.split(/([:،.؛!؟,]+)/).forEach(function (bit) { if (!bit) return; var sp = document.createElement('span'); sp.style.display = 'inline-block'; sp.textContent = bit; frag.appendChild(sp); });
+    });
+    t.parentNode.replaceChild(frag, t);
+  });
+}
+function share(blob, name, type) {
+  var file;
+  try { file = new File([blob], name, { type: type }); } catch (e) { file = null; }
+  if (file && navigator.canShare && navigator.canShare({ files: [file] }) && /Android|iPhone|iPad/i.test(navigator.userAgent)) {
+    return navigator.share({ files: [file], title: name }).catch(function () { download(blob, name); });
+  }
+  download(blob, name);
+  $('#eMsg') && ($('#eMsg').innerHTML = '<span class="ok">نُزّل الملف: ' + esc(name) + '</span>');
+}
+function download(blob, name) { var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 4000); }
+function fileTag() { return (T.cls === 'الكل' ? 'all' : T.cls.replace(/\s+/g, '-')); }
+function gradesPDF() {
+  var arr = sorted(list()), st = stats(arr);
+  var h = header('كشف الدرجات') + '<div class="kp avoid"><div><b>' + ar(arr.length) + '</b>طالبًا</div><div><b>' + ar(st.done) + '</b>أرسلوا</div><div><b>' + ar(st.mean) + '</b>المتوسط من ٢٠</div><div><b>' + ar(st.pass) + '٪</b>نسبة النجاح</div></div>' +
+    '<h2>الدرجات</h2><table><thead><tr><th>م</th><th>اسم الطالب</th><th>الفصل</th><th>الحالة</th><th>من ٦٨</th><th>من ٢٠</th></tr></thead><tbody>' +
+    arr.map(function (s, i) { return '<tr><td>' + ar(i + 1) + '</td><td class="nm">' + esc(s.name) + '</td><td>' + esc(s.cls) + '</td><td>' + (s.status === 'أُرسل' ? 'أدّى' : s.status === 'جارٍ' ? 'جارٍ' : 'لم يختبر') + '</td><td>' + (s.score === null ? '—' : ar(s.score)) + '</td><td><b>' + (s.s20 === null ? '—' : ar(s.s20)) + '</b></td></tr>'; }).join('') +
+    '</tbody></table><p style="font-size:11px;color:#6b7a89">الدرجة من ٢٠ = الدرجة من ٦٨ × ٢٠ ÷ ٦٨ مع جبر الكسر إلى العدد الأعلى.</p>' + footer();
+  return makePDF(h, 'mihak-grades-' + fileTag() + '.pdf');
+}
+function chartImg(cfg, w, hgt) {
+  var c = document.createElement('canvas'); c.width = w; c.height = hgt; c.style.width = w + 'px'; c.style.height = hgt + 'px';
+  var holder = document.createElement('div'); holder.style.cssText = 'position:fixed;left:-9000px;top:0;width:' + w + 'px;height:' + hgt + 'px'; holder.appendChild(c); document.body.appendChild(holder);
+  cfg.options.responsive = false; cfg.options.devicePixelRatio = 2;
+  var ch = new Chart(c, cfg), url = c.toDataURL('image/png'); ch.destroy(); holder.remove();
+  return '<img src="' + url + '" style="width:' + w + 'px">';
+}
+function analysisPDF() {
+  return lib('chart').then(function () {
+    Chart.defaults.font.family = 'Expo Arabic';
+    var arr = list(), st = stats(arr); if (!st.done) throw new Error('لا توجد نتائج بعد');
+    var cs = classes(), us = unitStats(arr), items = itemStats(arr), hard = items.slice().sort(function (a, b) { return a.pct - b.pct; }).slice(0, 10);
+    var classRows = cs.map(function (c) { var s = stats(T.data.students.filter(function (x) { return x.cls === c; })); return '<tr><td>' + esc(c) + '</td><td>' + ar(s.all) + '</td><td>' + ar(s.done) + '</td><td>' + ar(s.mean) + '</td><td>' + ar(s.max) + '</td><td>' + ar(s.min) + '</td><td>' + ar(s.pass) + '٪</td></tr>'; }).join('');
+    var h = header('تحليل نتائج الاختبار') +
+      '<div class="kp avoid"><div><b>' + ar(st.done) + '</b>أدّوا الاختبار</div><div><b>' + ar(st.mean) + '</b>المتوسط</div><div><b>' + ar(st.median) + '</b>الوسيط</div><div><b>' + ar(st.pass) + '٪</b>نسبة النجاح</div>' +
+      '<div><b>' + ar(st.max) + '</b>أعلى درجة</div><div><b>' + ar(st.min) + '</b>أدنى درجة</div><div><b>' + ar(st.sd) + '</b>الانحراف المعياري</div><div><b>' + ar(st.all - st.done) + '</b>لم يؤدوا</div></div>' +
+      '<div class="avoid"><h2>توزيع الدرجات (من ٢٠)</h2>' + chartImg(distChart(st.vals), 700, 240) + '</div>' +
+      '<div class="avoid"><h2>مقارنة الفصول</h2><table><thead><tr><th>الفصل</th><th>العدد</th><th>أدّوا</th><th>المتوسط</th><th>الأعلى</th><th>الأدنى</th><th>النجاح</th></tr></thead><tbody>' + classRows + '</tbody></table></div>' +
+      '<div class="avoid"><h2>إتقان الوحدات</h2>' + chartImg({ type: 'bar', data: { labels: us.map(function (u) { return u.unit; }), datasets: [{ data: us.map(function (u) { return u.pct; }), backgroundColor: us.map(function (u) { return u.pct >= 50 ? BRAND : RED; }), borderRadius: 6 }] }, options: base(100, true) }, 700, 290) + '</div>' +
+      '<div class="avoid"><h2>نسبة الإجابة الصحيحة لكل سؤال</h2>' + chartImg({ type: 'bar', data: { labels: items.map(function (x) { return ar(x.id); }), datasets: [{ data: items.map(function (x) { return x.pct; }), backgroundColor: items.map(function (x) { return x.pct >= 50 ? BRAND : RED; }) }] }, options: base(100) }, 700, 250) + '</div>' +
+      '<div class="avoid"><h2>أصعب عشرة أسئلة</h2><table><thead><tr><th>السؤال</th><th>الوحدة</th><th>نسبة الإجابة الصحيحة</th><th>تركوه</th></tr></thead><tbody>' + hard.map(function (x) { return '<tr><td>س' + ar(x.id) + '</td><td>' + esc(x.unit) + '</td><td>' + ar(x.pct) + '٪</td><td>' + ar(x.blank) + '</td></tr>'; }).join('') + '</tbody></table>' +
+      '<p style="font-size:11px;color:#6b7a89">أرقام الأسئلة حسب ترتيبها في النموذج الأصلي؛ إذ يختلف ترتيبها في نموذج كل طالب.</p></div>' + footer();
+    return makePDF(h, 'mihak-analysis-' + fileTag() + '.pdf');
+  });
+}
+function studentBlock(s) {
+  var us = unitStats([s]), wrong = s.result ? s.result.detail.filter(function (d) { return !d[3]; }).map(function (d) { return d[0]; }).sort(function (a, b) { return a - b; }) : [];
+  var strong = us.filter(function (u) { return u.pct >= 75; }).map(function (u) { return u.unit; }), weak = us.filter(function (u) { return u.pct < 50; }).map(function (u) { return u.unit; });
+  return '<div class="kp avoid"><div><b>' + (s.s20 === null ? '—' : ar(s.s20)) + '</b>من ٢٠</div><div><b>' + (s.score === null ? '—' : ar(s.score)) + '</b>من ٦٨</div><div><b>' + esc(s.cls) + '</b>الفصل</div><div><b>' + ar(s.exits) + '</b>مرات الخروج</div></div>' +
+    '<h2>إتقان الوحدات</h2><table><thead><tr><th>الوحدة</th><th>الإتقان</th><th>المستوى</th></tr></thead><tbody>' + us.map(function (u) {
+      return '<tr><td class="nm">' + esc(u.unit) + '</td><td><div style="height:10px;background:#eef1f4;border-radius:5px;overflow:hidden"><div style="height:10px;width:' + u.pct + '%;background:' + (u.pct >= 50 ? BRAND : RED) + '"></div></div></td><td>' + ar(u.pct) + '٪</td></tr>';
+    }).join('') + '</tbody></table>' +
+    '<h2>ملاحظات</h2><p>' + (strong.length ? 'يتميّز في: ' + strong.join('، ') + '. ' : '') + (weak.length ? 'يحتاج إلى مراجعة: ' + weak.join('، ') + '.' : 'مستواه جيد في جميع الوحدات، بارك الله فيه.') + '</p>' +
+    (wrong.length ? '<p style="font-size:12px;color:#6b7a89">الأسئلة التي لم يُوفَّق فيها حسب ترتيب النموذج الأصلي: ' + wrong.map(function (x) { return 'س' + ar(x); }).join('، ') + '</p>' : '');
+}
+function studentPDF(s) {
+  if (!s.result) return;
+  var h = header('تقرير الطالب: ' + esc(s.name)) + studentBlock(s) + footer();
+  return makePDF(h, 'mihak-' + s.acc.split('@')[0] + '.pdf');
+}
+function allStudentsPDF() {
+  var arr = sorted(list()).filter(function (s) { return s.result; }); if (!arr.length) throw new Error('لا توجد نتائج بعد');
+  var parts = arr.map(function (s) { return header('تقرير الطالب: ' + esc(s.name)) + studentBlock(s) + footer(); });
+  return makePDF(parts, 'mihak-students-' + fileTag() + '.pdf');
+}
+function excel() {
+  return lib('xlsx').then(function () {
+    var arr = sorted(list()), wb = XLSX.utils.book_new();
+    var g = [['م', 'الاسم', 'الفصل', 'الحساب', 'الحالة', 'الدرجة من ٦٨', 'الدرجة من ٢٠', 'مرات الخروج', 'دقائق إضافية', 'وقت البدء', 'وقت الإرسال']].concat(arr.map(function (s, i) {
+      return [i + 1, s.name, s.cls, s.acc, s.status, s.score === null ? '' : s.score, s.s20 === null ? '' : s.s20, s.exits, s.extra, s.start ? new Date(s.start) : '', s.sent ? new Date(s.sent) : ''];
+    }));
+    var ws = XLSX.utils.aoa_to_sheet(g, { cellDates: true }); ws['!cols'] = [{ wch: 5 }, { wch: 34 }, { wch: 11 }, { wch: 28 }, { wch: 10 }, { wch: 12 }, { wch: 12 }, { wch: 11 }, { wch: 12 }, { wch: 18 }, { wch: 18 }];
+    XLSX.utils.book_append_sheet(wb, ws, 'الدرجات');
+    var units = T.units, u = [['الاسم', 'الفصل'].concat(units)].concat(arr.filter(function (s) { return s.result; }).map(function (s) { var x = unitStats([s]); return [s.name, s.cls].concat(x.map(function (y) { return y.pct / 100; })); }));
+    var ws2 = XLSX.utils.aoa_to_sheet(u); ws2['!cols'] = [{ wch: 34 }, { wch: 11 }].concat(units.map(function () { return { wch: 16 }; }));
+    for (var k in ws2) if (k[0] !== '!' && ws2[k].t === 'n') ws2[k].z = '0%';
+    XLSX.utils.book_append_sheet(wb, ws2, 'إتقان الوحدات');
+    var it = itemStats(arr), q = [['السؤال', 'الوحدة', 'أجابوا', 'صحيح', 'تركوه', 'نسبة الصحيح']].concat(it.map(function (x) { return ['س' + x.id, x.unit, x.total, x.right, x.blank, x.pct / 100]; }));
+    var ws3 = XLSX.utils.aoa_to_sheet(q); ws3['!cols'] = [{ wch: 8 }, { wch: 22 }, { wch: 8 }, { wch: 8 }, { wch: 8 }, { wch: 12 }];
+    for (var k3 in ws3) if (k3[0] !== '!' && k3[0] === 'F' && ws3[k3].t === 'n') ws3[k3].z = '0%';
+    XLSX.utils.book_append_sheet(wb, ws3, 'تحليل الأسئلة');
+    wb.Workbook = { Views: [{ RTL: true }] };
+    var out = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
+    return share(new Blob([out], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), 'mihak-' + fileTag() + '.xlsx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+  });
+}
+
+window.MIHAK_T = { open: open };
+})();
