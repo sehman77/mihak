@@ -81,9 +81,9 @@ function frame(inner) {
     '<div class="tabs">' + tabs.map(function (t) { return '<button data-t="' + t[0] + '" class="' + (T.tab === t[0] ? 'on' : '') + '">' + t[1] + '</button>'; }).join('') + '</div><main id="tMain">' + inner + '</main>';
   [].forEach.call(root.querySelectorAll('.tabs button'), function (b) { b.onclick = function () { T.tab = b.getAttribute('data-t'); render(); }; });
   $('#tClose').onclick = close; $('#tRef').onclick = loadData;
-  $('#tOut').onclick = function () { T.token = null; try { sessionStorage.removeItem('mihak_t'); } catch (e) {} close(); };
+  $('#tOut').onclick = function () { T.token = null; try { localStorage.removeItem('mihak_t'); } catch (e) {} close(); };
 }
-try { T.token = sessionStorage.getItem('mihak_t'); } catch (e) {}
+try { T.token = localStorage.getItem('mihak_t'); } catch (e) {}
 
 function loginView(msg) {
   root.innerHTML = '<div class="tb"><h2 class="gh">مِحك<span>.</span> لوحة المعلم</h2><span class="sp"></span><button class="x" id="tClose">إغلاق ✕</button></div>' +
@@ -96,7 +96,7 @@ function loginView(msg) {
     call({ action: 'tlogin', password: pw }).then(function (r) {
       $('#tGo').disabled = false;
       if (!r.ok) { $('#tMsg').textContent = r.err; return; }
-      T.token = r.token; try { sessionStorage.setItem('mihak_t', r.token); } catch (e) {}
+      T.token = r.token; try { localStorage.setItem('mihak_t', r.token); } catch (e) {}
       loadData();
     }).catch(function () { $('#tGo').disabled = false; $('#tMsg').textContent = 'تحقق من الاتصال'; });
   };
