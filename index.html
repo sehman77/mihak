@@ -318,7 +318,9 @@ function load(from){
   var p=call({action:'questions',token:S.token,from:from}).then(function(r){
     delete S.loadingFrom[from];
     if(!r.ok){ if(r.timeUp) return finish('time'); throw new Error(r.err); }
-    r.items.forEach(function(it,k){S.items[r.from+k]=it;});
+    var AL={};try{AL=JSON.parse(localStorage.getItem('mihak_all_'+S.acc)||'{}')||{};}catch(e){}
+    r.items.forEach(function(it,k){S.items[r.from+k]=it; var ix=r.from+k; if(AL[it.id]!==undefined&&!(S.answers[ix]>=0)){S.answers[ix]=AL[it.id];S.pending[it.id]=AL[it.id];}});
+    if(Object.keys(S.pending).length) setTimeout(flush,1500);
   }).catch(function(e){delete S.loadingFrom[from];throw e;});
   S.loadingFrom[from]=p;return p;
 }
@@ -360,7 +362,7 @@ function render(){
   progress();window.scrollTo(0,0);
 }
 function pick(j){
-  var i=S.cur;S.answers[i]=j;S.pending[S.items[i].id]=j;backup();
+  var i=S.cur;S.answers[i]=j;S.pending[S.items[i].id]=j;backup();try{var AL=JSON.parse(localStorage.getItem('mihak_all_'+S.acc)||'{}');AL[S.items[i].id]=j;localStorage.setItem('mihak_all_'+S.acc,JSON.stringify(AL));}catch(e){}
   [].forEach.call(document.querySelectorAll('.choice'),function(b){b.classList.toggle('on',+b.getAttribute('data-j')===j);});
   progress();backup();
 }
@@ -418,7 +420,7 @@ function finish(why){
   send(0);
 }
 function thanks(r){
-  S.running=false;S.done=true;try{sessionStorage.removeItem('mihak');localStorage.removeItem('mihak_p_'+S.acc);}catch(e){}
+  S.running=false;S.done=true;try{sessionStorage.removeItem('mihak');localStorage.removeItem('mihak_p_'+S.acc);localStorage.removeItem('mihak_all_'+S.acc);}catch(e){}
   var g=r&&r.guest&&r.score!=null;
   $('gScore').classList.toggle('hide',!g);$('tHint').classList.toggle('hide',!!g);
   if(g){ $('gScore').innerHTML='درجتك<b>'+ar(r.score)+' من '+ar(r.total||68)+'</b>أي '+ar(r.s20)+' من ٢٠'; }
