@@ -121,6 +121,8 @@ table.qt td{border:1px solid var(--line);padding:4px 14px}
 .loading{text-align:center;color:var(--muted);padding:40px 0}
 .spin{width:34px;height:34px;border:4px solid #d6e4e3;border-top-color:var(--brand);border-radius:50%;animation:sp 1s linear infinite;margin:0 auto 10px}
 @keyframes sp{to{transform:rotate(360deg)}}
+.glink{display:block;margin:8px auto 0;background:none;border:0;color:var(--brand);font-size:14px;text-decoration:underline;text-underline-offset:4px}
+.gscore{background:#f3f7f7;border-radius:16px;padding:12px;margin:10px 0;text-align:center}.gscore b{display:block;font-family:'Graphik Arabic';font-size:34px;color:var(--brand);line-height:1.3}
 #tBtn{position:fixed;left:16px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:30;width:52px;height:52px;border-radius:50%;border:0;background:var(--gold);color:#3a2600;box-shadow:0 8px 22px rgba(0,0,0,.18);display:flex;align-items:center;justify-content:center}
 body.inexam #tBtn{display:none}
 @media print{body{display:none!important}}
@@ -134,14 +136,22 @@ body.inexam #tBtn{display:none}
   <div class="capsule">
     <div class="top"><h1 class="logo">مِحك<span>.</span></h1><p>الاختبار الإلكتروني — الصف الثاني المتوسط</p></div>
     <form class="body" id="loginForm" autocomplete="off">
+      <div id="sBlock">
       <label for="acc">حساب منصة مدرستي</label>
       <input class="field" id="acc" inputmode="email" placeholder="s1234567@asrb.moe.gov.sa" autocapitalize="off" spellcheck="false">
       <div class="hint">يكفي أن تكتب الجزء الأول، مثل: s1234567</div>
       <label for="pin">الرمز</label>
       <input class="field" id="pin" inputmode="numeric" maxlength="4" placeholder="••••" type="password">
       <div class="hint">آخر أربعة أرقام من جوال ولي أمرك المسجل في المدرسة</div>
+      </div>
+      <div id="gBlock" class="hide">
+      <label for="gcode">رمز الضيف</label>
+      <input class="field" id="gcode" placeholder="مثل: K7M2QX" autocapitalize="characters" spellcheck="false" maxlength="10" style="letter-spacing:3px;text-transform:uppercase">
+      <div class="hint">الرمز الذي أرسله لك المعلم</div>
+      </div>
       <button class="btn" id="loginBtn" type="submit">دخول</button>
       <div class="msg" id="loginMsg"></div>
+      <button type="button" id="gToggle" class="glink">لست من طلاب الصف؟ ادخل برمز الضيف</button>
     </form>
     <div class="foot">فكرة وإعداد / محمد آل سحمان — <a href="https://reach.link/mohammed-bin-sehman" target="_blank" rel="noopener">reach.link/mohammed-bin-sehman</a></div>
   </div>
@@ -198,7 +208,8 @@ body.inexam #tBtn{display:none}
     </div>
     <div class="body" style="text-align:center">
       <p id="tMsg">شكرًا لك يا <b id="tName"></b>، أُرسلت إجاباتك بنجاح بفضل الله.</p>
-      <p class="hint">ستُعلن النتائج من معلمك لاحقًا بإذن الله تعالى. يمكنك إغلاق الصفحة الآن.</p>
+      <div class="gscore hide" id="gScore"></div>
+      <p class="hint" id="tHint">ستُعلن النتائج من معلمك لاحقًا بإذن الله تعالى. يمكنك إغلاق الصفحة الآن.</p>
       <p class="verse">نسأل الله لك التوفيق والسداد</p>
     </div>
     <div class="foot">فكرة وإعداد / محمد آل سحمان</div>
@@ -230,16 +241,31 @@ function call(body,tries,n){
 window.MIHAK={call:call,ar:ar};
 $('tBtn').onclick=function(){
   if(window.MIHAK_T) return window.MIHAK_T.open();
-  var sc=document.createElement('script');sc.src='teacher.js?v=4';sc.onload=function(){window.MIHAK_T.open();};document.head.appendChild(sc);
+  var sc=document.createElement('script');sc.src='teacher.js?v=5';sc.onload=function(){window.MIHAK_T.open();};document.head.appendChild(sc);
 };
 var S={token:null,name:'',cls:'',acc:'',total:0,items:[],answers:[],pending:{},cur:0,deadline:0,skew:0,exits:0,maxExits:3,done:false,loadingFrom:{}};
-try{ var saved=JSON.parse(sessionStorage.getItem('mihak')||'null'); if(saved&&saved.token){ S.token=saved.token;S.name=saved.name;S.cls=saved.cls;S.acc=saved.acc;S.exam=saved.exam; } }catch(e){}
-function persist(){try{sessionStorage.setItem('mihak',JSON.stringify({token:S.token,name:S.name,cls:S.cls,acc:S.acc,exam:S.exam,running:S.running}));}catch(e){}}
+try{ var saved=JSON.parse(sessionStorage.getItem('mihak')||'null'); if(saved&&saved.token){ S.token=saved.token;S.name=saved.name;S.cls=saved.cls;S.acc=saved.acc;S.exam=saved.exam;S.guest=saved.guest; } }catch(e){}
+function persist(){try{sessionStorage.setItem('mihak',JSON.stringify({token:S.token,name:S.name,cls:S.cls,acc:S.acc,exam:S.exam,running:S.running,guest:S.guest}));}catch(e){}}
 
 /* ---------- الدخول ---------- */
 $('pin').addEventListener('input',function(){this.value=this.value.replace(/[٠-٩]/g,function(d){return AR.indexOf(d);}).replace(/\D/g,'').slice(0,4);});
+S.gmode=false;
+$('gToggle').onclick=function(){S.gmode=!S.gmode;$('sBlock').classList.toggle('hide',S.gmode);$('gBlock').classList.toggle('hide',!S.gmode);this.textContent=S.gmode?'أنا من طلاب الصف — الدخول بحساب مدرستي':'لست من طلاب الصف؟ ادخل برمز الضيف';$('loginMsg').textContent='';};
+function guestLogin(){
+  var code=$('gcode').value.replace(/\s/g,'').toUpperCase();
+  if(code.length<4){$('loginMsg').textContent='اكتب رمز الضيف';return;}
+  $('loginBtn').disabled=true;$('loginMsg').textContent='';$('loginBtn').textContent='جارٍ التحقق…';
+  call({action:'glogin',code:code}).then(function(r){
+    $('loginBtn').disabled=false;$('loginBtn').textContent='دخول';
+    if(!r.ok){ if(r.done&&r.guest){S.name='';return thanks(r);} $('loginMsg').textContent=r.err||'تعذّر الدخول';return;}
+    S.token=r.token;S.name=r.name;S.cls=r.cls;S.acc='g:'+code;S.exam=r.exam;S.maxExits=r.exam.maxExits||3;S.guest=true;
+    persist();
+    if(r.status==='جارٍ'){ startExam(); } else welcome();
+  }).catch(function(){$('loginBtn').disabled=false;$('loginBtn').textContent='دخول';$('loginMsg').textContent='تحقق من اتصالك بالإنترنت ثم أعد المحاولة';});
+}
 $('loginForm').addEventListener('submit',function(ev){
   ev.preventDefault();
+  if(S.gmode) return guestLogin();
   var acc=$('acc').value.trim().toLowerCase(), pin=$('pin').value.trim();
   if(!acc||pin.length!==4){$('loginMsg').textContent='اكتب الحساب والرمز المكوّن من أربعة أرقام';return;}
   $('loginBtn').disabled=true;$('loginMsg').textContent='';$('loginBtn').textContent='جارٍ التحقق…';
@@ -366,15 +392,18 @@ function finish(why){
   $('stage').innerHTML='<div class="loading"><div class="spin"></div>جارٍ إرسال إجاباتك…</div>';
   var all={};S.items.forEach(function(it,k){if(it&&S.answers[k]>=0)all[it.id]=S.answers[k];});for(var pk in S.pending)all[pk]=S.pending[pk];
   var send=function(t){return call({action:'submit',token:S.token,answers:all},4).then(function(r){
-      if(r.ok||r.done||/غير جارٍ/.test(r.err||'')) return thanks();
+      if(r.ok||r.done||/غير جارٍ/.test(r.err||'')) return thanks(r);
       throw new Error(r.err);
     }).catch(function(){ if(t<5) return new Promise(function(ok){setTimeout(ok,3000);}).then(function(){return send(t+1);});
       $('stage').innerHTML='<div class="loading">تعذّر الإرسال بسبب الاتصال. <button class="btn" id="resend">أعد المحاولة</button></div>';$('resend').onclick=function(){send(0);}; });};
   send(0);
 }
-function thanks(){
+function thanks(r){
   S.running=false;S.done=true;try{sessionStorage.removeItem('mihak');localStorage.removeItem('mihak_p_'+S.acc);}catch(e){}
-  $('wm').classList.add('hide');$('veil').classList.add('hide');closeModal();$('sheet').classList.add('hide');$('tName').textContent=S.name||'';show('sThanks');
+  var g=r&&r.guest&&r.score!=null;
+  $('gScore').classList.toggle('hide',!g);$('tHint').classList.toggle('hide',!!g);
+  if(g){ $('gScore').innerHTML='درجتك<b>'+ar(r.score)+' من '+ar(r.total||68)+'</b>أي '+ar(r.s20)+' من ٢٠'; }
+  $('wm').classList.add('hide');$('veil').classList.add('hide');closeModal();$('sheet').classList.add('hide');if(S.name){$('tName').textContent=S.name;}else{$('tMsg').textContent='شكرًا لك، أُرسلت إجاباتك بنجاح بفضل الله.';}show('sThanks');
 }
 
 /* ---------- الردع ---------- */
@@ -393,7 +422,7 @@ window.addEventListener('blur',function(){ if(S.running&&!S.done) $('veil').clas
 window.addEventListener('focus',function(){ if(!document.hidden) $('veil').classList.add('hide'); });
 function reportExit(kind){
   flush().then(function(){return call({action:'exit',token:S.token,kind:kind});}).then(function(r){
-    if(r.done){ S.done=false; return finishForced(); }
+    if(r.done){ S.done=true;clearInterval(S.tm);clearInterval(S.flushT); return thanks(r); }
     S.exits=r.exits;var left=S.maxExits-r.exits;
     modal('<h3 style="color:var(--warn)">غادرت صفحة الاختبار</h3><p>سُجّل الخروج رقم <b>'+ar(r.exits)+'</b>. '+(left>0?'بقي لك <b>'+ar(left)+'</b> قبل الإرسال التلقائي لإجاباتك.':'')+'</p><button class="btn" id="mOk">متابعة الاختبار</button>');
     $('mOk').onclick=closeModal;

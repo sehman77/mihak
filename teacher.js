@@ -55,6 +55,15 @@ css.textContent = [
 '#tp .note{background:#fff7e6;border:1px solid #f1d9a6;border-radius:12px;padding:10px 14px;font-size:14px}',
 '#tp canvas{max-height:300px}',
 '.tlogin{max-width:380px;margin:12vh auto 0}',
+'#tp .qv{border:1px solid #e3e8ee;border-radius:16px;padding:12px 14px;margin-bottom:12px;background:#fff;-webkit-user-select:text;user-select:text}',
+'#tp .qv h4{margin:0 0 6px;font-size:14px;color:#6b7a89;font-weight:500}#tp .qv h4 b{color:#0f5c5a;font-family:"Graphik Arabic"}',
+'#tp .qv .qt{font-weight:500;font-size:16.5px}#tp .qv .figwrap{margin:8px 0}',
+'#tp .qv ol{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:6px}#tp .qv li{border:1.5px solid #e3e8ee;border-radius:12px;padding:6px 12px;display:flex;gap:10px;align-items:center}',
+'#tp .qv li i{font-style:normal;font-family:"Graphik Arabic";width:24px;height:24px;border-radius:50%;background:#eef2f6;display:flex;align-items:center;justify-content:center;font-size:13px;flex:none}',
+'#tp .qv li.ok{border-color:#1e8449;background:#eaf7ef}#tp .qv li.ok i{background:#1e8449;color:#fff}',
+'#tp .qv li.bad{border-color:#b03a2e;background:#fbeceb}#tp .qv li.bad i{background:#b03a2e;color:#fff}',
+'#tp .qv li em{margin-inline-start:auto;font-style:normal;font-size:12.5px;font-weight:600}',
+'#tp .codebox{font-family:"Graphik Arabic";font-size:30px;letter-spacing:6px;color:#0f5c5a;text-align:center;background:#f1f6f6;border-radius:14px;padding:8px;direction:ltr}',
 '.pdfwrap{position:absolute;left:0;top:0;width:0;height:0;overflow:hidden}',
 '.html2pdf__overlay{direction:ltr!important;display:block!important}',
 '.html2pdf__container{position:absolute!important;left:0!important;right:auto!important;top:0!important;margin:0!important;transform:none!important}',
@@ -76,7 +85,7 @@ function $(s) { return root.querySelector(s); }
 function open() { root.classList.remove('hide'); document.body.style.overflow = 'hidden'; if (T.token) loadData(); else loginView(); }
 function close() { root.classList.add('hide'); document.body.style.overflow = ''; clearInterval(T.auto); }
 function frame(inner) {
-  var tabs = [['home', 'المتابعة'], ['settings', 'الإعدادات'], ['students', 'الطلاب'], ['analysis', 'التحليل'], ['export', 'التصدير'], ['log', 'السجل']];
+  var tabs = [['home', 'المتابعة'], ['settings', 'الإعدادات'], ['students', 'الطلاب'], ['questions', 'الأسئلة'], ['analysis', 'التحليل'], ['export', 'التصدير'], ['guests', 'الضيوف'], ['log', 'السجل']];
   root.innerHTML = '<div class="tb"><h2 class="gh">مِحك<span>.</span> لوحة المعلم</h2><span class="sp"></span><button class="x" id="tRef">تحديث</button><button class="x" id="tOut">خروج</button><button class="x" id="tClose">إغلاق ✕</button></div>' +
     '<div class="tabs">' + tabs.map(function (t) { return '<button data-t="' + t[0] + '" class="' + (T.tab === t[0] ? 'on' : '') + '">' + t[1] + '</button>'; }).join('') + '</div><main id="tMain">' + inner + '</main>';
   [].forEach.call(root.querySelectorAll('.tabs button'), function (b) { b.onclick = function () { T.tab = b.getAttribute('data-t'); render(); }; });
@@ -152,7 +161,7 @@ function bindChips() { [].forEach.call(root.querySelectorAll('.chips button'), f
 function render() {
   T.charts.forEach(function (c) { c.destroy(); }); T.charts = [];
   clearInterval(T.auto);
-  var f = { home: vHome, settings: vSettings, students: vStudents, analysis: vAnalysis, export: vExport, log: vLog }[T.tab];
+  var f = { home: vHome, settings: vSettings, students: vStudents, questions: vQuestions, analysis: vAnalysis, export: vExport, guests: vGuests, log: vLog }[T.tab];
   f();
 }
 function vHome() {
@@ -305,6 +314,94 @@ function vExport() {
   $('#e2').onclick = function () { busy(this, analysisPDF); };
   $('#e3').onclick = function () { busy(this, excel); };
   $('#e4').onclick = function () { busy(this, allStudentsPDF); };
+}
+/* ---------- الأسئلة ---------- */
+var LET = ['أ', 'ب', 'ج', 'د', 'هـ'];
+function vQuestions() {
+  T.bankCache = T.bankCache || {};
+  var sel = T.qacc || '';
+  var opts = '<option value="">النموذج الأصلي — بترتيب س١ إلى س٦٨</option>';
+  classes().forEach(function (c) {
+    opts += '<optgroup label="' + esc(c) + '">' + T.data.students.filter(function (s) { return s.cls === c; }).map(function (s) { return '<option value="' + s.acc + '"' + (s.acc === sel ? ' selected' : '') + '>' + esc(s.name) + (s.status !== 'لم يبدأ' ? ' — ' + esc(s.status) : '') + '</option>'; }).join('') + '</optgroup>';
+  });
+  if (T.guests && T.guests.length) opts += '<optgroup label="الضيوف">' + T.guests.map(function (g) { return '<option value="g:' + g.code + '"' + ('g:' + g.code === sel ? ' selected' : '') + '>' + esc(g.name) + '</option>'; }).join('') + '</optgroup>';
+  frame('<div class="card"><h3>معاينة أسئلة الاختبار</h3><label>اختر النموذج</label><select id="qSel">' + opts + '</select>' +
+    '<p style="font-size:13px;color:#6b7a89;margin:8px 0 0">الأخضر هو الإجابة الصحيحة، والأحمر اختيار خاطئ للطالب. نموذج كل طالب يختلف في الترتيب والأرقام.</p></div><div id="qList"><div class="loading"><div class="spin"></div></div></div>');
+  root.querySelector('#qSel').onchange = function () { T.qacc = this.value; vQuestions(); };
+  var key = sel || '__orig__';
+  var draw = function (r) {
+    var box = root.querySelector('#qList'); if (!box) return;
+    if (!r.ok) { box.innerHTML = '<div class="card er">' + esc(r.err || 'تعذّر التحميل') + '</div>'; return; }
+    var right = 0, answered = 0;
+    var h = r.items.map(function (it, i) {
+      if (it.chosen !== undefined && it.chosen !== null) { answered++; if (it.chosen === it.ans) right++; }
+      return '<div class="qv"><h4>' + (sel ? 'سؤال <b>' + ar(i + 1) + '</b> في نموذجه — وهو س' + ar(it.id) + ' في الأصلي' : 'س<b>' + ar(it.id) + '</b>') + ' · ' + esc(it.unitName) + '</h4>' +
+        '<div class="qt">' + it.text + '</div>' + (it.fig ? '<div class="figwrap">' + it.fig + '</div>' : '') +
+        '<ol>' + it.choices.map(function (c, j) {
+          var ok = j === it.ans, mine = it.chosen === j;
+          return '<li class="' + (ok ? 'ok' : (mine ? 'bad' : '')) + '"><i>' + LET[j] + '</i><span>' + c + '</span>' + (mine ? '<em>' + (ok ? 'اختياره ✓' : 'اختياره ✗') + '</em>' : (ok && sel ? '<em style="color:#1e8449">الصحيحة</em>' : '')) + '</li>';
+        }).join('') + '</ol></div>';
+    }).join('');
+    var head = sel ? '<div class="card"><b>' + esc(r.name) + '</b> — ' + esc(r.status) + ' · أجاب عن ' + ar(answered) + ' من ' + ar(r.items.length) + ' · الصحيح ' + ar(right) + '</div>' : '';
+    box.innerHTML = head + h;
+  };
+  if (T.bankCache[key]) return draw(T.bankCache[key]);
+  api(sel ? { action: 'tbank', account: sel } : { action: 'tbank' }).then(function (r) { if (r.ok && !sel) T.bankCache[key] = r; draw(r); }).catch(function () { draw({ ok: false }); });
+}
+
+/* ---------- الضيوف ---------- */
+function guestMsg(g) {
+  return 'السلام عليكم ورحمة الله وبركاته\n' + 'أهلًا ' + g.name + '، يسعدني مشاركتك في اختبار «مِحك» للرياضيات — الصف الثاني المتوسط.\n\n' +
+    '🔗 الرابط: https://mihak.binsehman.com\n' + '🔑 اضغط «لست من طلاب الصف؟ ادخل برمز الضيف» ثم اكتب الرمز: ' + g.code + '\n' +
+    '⏱️ المدة: ' + T.data.settings.durationMin + ' دقيقة من لحظة البدء، ومحاولة واحدة.\n\nبعد الإرسال تظهر لك درجتك مباشرة. شاكر لك تعاونك، وبالله التوفيق.';
+}
+function shareText(t) {
+  if (navigator.share && /Android|iPhone|iPad/i.test(navigator.userAgent)) return navigator.share({ text: t }).catch(function () {});
+  if (navigator.clipboard) return navigator.clipboard.writeText(t).then(function () { return 'copied'; });
+}
+function vGuests() {
+  frame('<div class="card"><h3>إضافة ضيف</h3><p style="font-size:13.5px;color:#6b7a89;margin:0">الضيوف (المدير، الزملاء، طلاب من خارج المدرسة…) يحلّون الاختبار بنموذج خاص بهم، ويرون درجتهم فقط دون الإجابات الصحيحة، ولا تدخل نتائجهم في نتائج طلابك ولا تحليلهم. ويختبرون في أي وقت دون التقيّد بموعد الطلاب.</p>' +
+    '<div class="grid2"><div><label>الاسم</label><input id="gName" placeholder="مثل: أ. عبدالله الشهري"></div><div><label>الصفة (اختياري)</label><input id="gNote" placeholder="مدير المدرسة، زميل، طالب من مدرسة أخرى…"></div></div>' +
+    '<div class="row" style="margin-top:10px"><button class="b" id="gAdd">إنشاء رمز للضيف</button></div><div class="msg" id="gMsg"></div><div id="gNew"></div></div>' +
+    '<div class="card"><h3>الضيوف</h3><div id="gList" class="loading"><div class="spin"></div></div></div>');
+  var load = function () {
+    return api({ action: 'tguests' }).then(function (r) {
+      if (!r.ok) return; T.guests = r.guests;
+      var box = root.querySelector('#gList'); if (!box) return;
+      if (!r.guests.length) { box.outerHTML = '<p id="gList" style="color:#6b7a89;margin:0">لا يوجد ضيوف بعد.</p>'; return; }
+      box.outerHTML = '<div id="gList" class="tw"><table><tr><th>الاسم</th><th>الصفة</th><th>الرمز</th><th>الحالة</th><th>من ٦٨</th><th>من ٢٠</th><th>إجراءات</th></tr>' + r.guests.map(function (g) {
+        return '<tr><td>' + esc(g.name) + (g.active ? '' : ' <span class="st n">موقوف</span>') + '</td><td>' + esc(g.note || '—') + '</td><td style="direction:ltr;font-family:Graphik Arabic;letter-spacing:2px">' + esc(g.code) + '</td><td>' + badge(g) + '</td><td>' + (g.score === null ? '—' : ar(g.score)) + '</td><td><b>' + (g.s20 === null ? '—' : ar(g.s20)) + '</b></td>' +
+          '<td><div class="row" style="gap:4px;flex-wrap:nowrap"><button class="b l" data-g="msg" data-c="' + g.code + '">الرسالة</button>' + (g.status !== 'لم يبدأ' ? '<button class="b l" data-g="view" data-c="' + g.code + '">إجاباته</button>' : '') +
+          '<button class="b l" data-g="toggle" data-c="' + g.code + '">' + (g.active ? 'إيقاف' : 'تفعيل') + '</button><button class="b l" data-g="reopen" data-c="' + g.code + '">إعادة</button><button class="b r" data-g="delete" data-c="' + g.code + '">حذف</button></div></td></tr>';
+      }).join('') + '</table></div>';
+      [].forEach.call(root.querySelectorAll('[data-g]'), function (b) {
+        b.onclick = function () {
+          var op = b.getAttribute('data-g'), code = b.getAttribute('data-c'), g = T.guests.filter(function (x) { return x.code === code; })[0];
+          if (op === 'msg') { Promise.resolve(shareText(guestMsg(g))).then(function (x) { root.querySelector('#gMsg').innerHTML = x === 'copied' ? '<span class="ok">نُسخت رسالة ' + esc(g.name) + '، الصقها في واتساب.</span>' : ''; }); return; }
+          if (op === 'view') { T.qacc = 'g:' + code; T.tab = 'questions'; return render(); }
+          if (op === 'delete' && !window.confirm('حذف الضيف «' + g.name + '» ونتيجته نهائيًا؟')) return;
+          if (op === 'reopen' && !window.confirm('إعادة الاختبار للضيف «' + g.name + '» من البداية؟')) return;
+          b.disabled = true;
+          api({ action: 'tguest', op: op, code: code }).then(function (r) { if (!r.ok) root.querySelector('#gMsg').innerHTML = '<span class="er">' + esc(r.err) + '</span>'; load(); });
+        };
+      });
+    });
+  };
+  root.querySelector('#gAdd').onclick = function () {
+    var name = root.querySelector('#gName').value.trim(), note = root.querySelector('#gNote').value.trim();
+    if (!name) { root.querySelector('#gMsg').innerHTML = '<span class="er">اكتب اسم الضيف</span>'; return; }
+    var btn = this; btn.disabled = true;
+    api({ action: 'tguest', op: 'add', name: name, note: note }).then(function (r) {
+      btn.disabled = false;
+      if (!r.ok) { root.querySelector('#gMsg').innerHTML = '<span class="er">' + esc(r.err) + '</span>'; return; }
+      var g = { name: name, note: note, code: r.code };
+      root.querySelector('#gName').value = ''; root.querySelector('#gNote').value = '';
+      root.querySelector('#gNew').innerHTML = '<div class="note" style="margin-top:12px"><b>رمز ' + esc(name) + ':</b><div class="codebox">' + esc(r.code) + '</div><button class="b g" id="gSend" style="width:100%;margin-top:8px">إرسال الرسالة مع الرابط والرمز</button></div>';
+      root.querySelector('#gSend').onclick = function () { Promise.resolve(shareText(guestMsg(g))).then(function (x) { if (x === 'copied') root.querySelector('#gMsg').innerHTML = '<span class="ok">نُسخت الرسالة، الصقها في واتساب.</span>'; }); };
+      load();
+    });
+  };
+  load();
 }
 function vLog() {
   frame('<div class="card"><h3>سجل الأحداث (آخر ٤٠٠)</h3><div id="lg" class="loading"><div class="spin"></div></div></div>');
