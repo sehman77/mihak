@@ -268,7 +268,7 @@ function startExam(){
     $('eName').textContent=S.name+' — '+S.cls;
     buildWatermark();show('exam');$('wm').classList.remove('hide');
     tick();clearInterval(S.tm);S.tm=setInterval(tick,1000);
-    clearInterval(S.flushT);S.flushT=setInterval(flush,5000);
+    clearInterval(S.flushT);S.flushT=setInterval(flush,8000);
     var first=S.answers.indexOf(-1);S.cur=first<0?0:first;
     load(Math.floor(S.cur/10)*10).then(function(){render();});
   }).catch(function(){$('startBtn').disabled=false;$('startMsg').textContent='تحقق من اتصالك ثم أعد المحاولة';});
