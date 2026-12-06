@@ -260,7 +260,7 @@ function guestLogin(){
     if(!r.ok){ if(r.done&&r.guest){S.name='';return thanks(r);} $('loginMsg').textContent=r.err||'تعذّر الدخول';return;}
     S.token=r.token;S.name=r.name;S.cls=r.cls;S.acc='g:'+code;S.exam=r.exam;S.maxExits=r.exam.maxExits||3;S.guest=true;
     persist();
-    if(r.status==='جارٍ'){ startExam(); } else welcome();
+    if(r.status==='جارٍ'){ try{ var pp=JSON.parse(localStorage.getItem('mihak_p_'+S.acc)||'{}'); if(pp) S.pending=pp; }catch(e){} var go=function(){startExam();}; if(Object.keys(S.pending).length){ call({action:'answer',token:S.token,answers:S.pending}).then(function(x){ if(x&&x.ok){S.pending={};backup();} },function(){}).then(go,go); } else go(); } else welcome();
   }).catch(function(){$('loginBtn').disabled=false;$('loginBtn').textContent='دخول';$('loginMsg').textContent='تحقق من اتصالك بالإنترنت ثم أعد المحاولة';});
 }
 $('loginForm').addEventListener('submit',function(ev){
@@ -354,7 +354,7 @@ function render(){
   progress();window.scrollTo(0,0);
 }
 function pick(j){
-  var i=S.cur;S.answers[i]=j;S.pending[S.items[i].id]=j;
+  var i=S.cur;S.answers[i]=j;S.pending[S.items[i].id]=j;backup();
   [].forEach.call(document.querySelectorAll('.choice'),function(b){b.classList.toggle('on',+b.getAttribute('data-j')===j);});
   progress();backup();
 }
