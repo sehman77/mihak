@@ -231,7 +231,7 @@ function ar(x){return String(x).replace(/[0-9]/g,function(d){return AR[+d];});}
 function $(id){return document.getElementById(id);}
 function show(id){['sLogin','sWelcome','exam','sThanks'].forEach(function(s){$(s).classList.toggle('hide',s!==id);});document.body.classList.toggle('inexam',id==='exam');}
 function call(body,tries,n){
-  tries=tries||4;n=n||0;
+  tries=tries||6;n=n||0;
   var again=function(){var wait=Math.min(8000,900*Math.pow(1.8,n))+Math.random()*900;return new Promise(function(ok){setTimeout(ok,wait);}).then(function(){return call(body,tries-1,n+1);});};
   return fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)})
     .then(function(r){return r.json();})
@@ -327,7 +327,13 @@ function ensure(i){
 function render(){
   var i=S.cur,it=S.items[i];
   if(!it){$('stage').innerHTML='<div class="loading"><div class="spin"></div>جارٍ تحميل السؤال…</div>';
-    ensure(i).then(render).catch(function(){$('stage').innerHTML='<div class="loading">تعذّر تحميل السؤال. <button class="btn ghost" id="retry">إعادة المحاولة</button></div>';$('retry').onclick=render;});return;}
+    ensure(i).then(function(){S.rf=0;render();}).catch(function(e){
+      var m=(e&&e.message)||'';
+      if(/الجلسة|سجّل الدخول/.test(m)) return relogin();
+      if(/غير جارٍ/.test(m)) return finish('time');
+      S.rf=(S.rf||0)+1;
+      if(S.rf<=6){$('stage').innerHTML='<div class="loading"><div class="spin"></div>الضغط كبير على الخادم، جارٍ إعادة المحاولة تلقائيًا…</div>';setTimeout(function(){if(S.cur===i)render();},2500+Math.random()*2500);return;}
+      S.rf=0;$('stage').innerHTML='<div class="loading">تعذّر تحميل السؤال. <button class="btn ghost" id="retry">إعادة المحاولة</button></div>';$('retry').onclick=render;});return;}
   ensure(i).catch(function(){});
   var h='<div class="qcard"><div class="qhead"><span class="qno">سؤال '+ar(i+1)+'</span><span class="qof">من '+ar(S.total)+'</span></div>';
   h+='<div class="qtext">'+it.text+'</div>';
