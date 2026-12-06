@@ -357,6 +357,7 @@ function vExport() {
     '<button class="b" id="e2">التحليل العام بالرسوم — PDF</button>' +
     '<button class="b g" id="e3">ملف Excel (الدرجات والتحليل)</button>' +
     '<button class="b l" id="e4">تقارير الطلاب الفردية — PDF واحد</button>' +
+    '<button class="b r" id="e5">الطلاب الذين لم يدخلوا الاختبار — PDF (' + ar(list().filter(function (x) { return x.status === 'لم يبدأ'; }).length) + ')</button>' +
     '</div><div class="msg" id="eMsg"></div></div>';
   frame(h); bindChips();
   var busy = function (b, f) { b.disabled = true; var t = b.textContent; b.textContent = 'جارٍ الإعداد…'; Promise.resolve().then(f).catch(function (e) { $('#eMsg').innerHTML = '<span class="er">تعذّر التصدير: ' + esc(e.message || e) + '</span>'; }).then(function () { b.disabled = false; b.textContent = t; }); };
@@ -364,6 +365,7 @@ function vExport() {
   $('#e2').onclick = function () { busy(this, analysisPDF); };
   $('#e3').onclick = function () { busy(this, excel); };
   $('#e4').onclick = function () { busy(this, allStudentsPDF); };
+  $('#e5').onclick = function () { busy(this, absentPDF); };
 }
 /* ---------- الأسئلة ---------- */
 var LET = ['أ', 'ب', 'ج', 'د', 'هـ'];
@@ -531,6 +533,20 @@ function gradesPDF() {
     arr.map(function (s, i) { return '<tr><td>' + ar(i + 1) + '</td><td class="nm">' + esc(s.name) + '</td><td>' + esc(s.cls) + '</td><td>' + (s.status === 'أُرسل' ? 'أدّى' : s.status === 'جارٍ' ? 'جارٍ' : 'لم يختبر') + '</td><td>' + (s.score === null ? '—' : ar(s.score)) + '</td><td><b>' + (s.s20 === null ? '—' : ar(s.s20)) + '</b></td></tr>'; }).join('') +
     '</tbody></table><p style="font-size:11px;color:#6b7a89">الدرجة من ٢٠ = الدرجة من ٦٨ × ٢٠ ÷ ٦٨ مع جبر الكسر إلى العدد الأعلى.</p>' + footer();
   return makePDF(h, 'mihak-grades-' + fileTag() + '.pdf');
+}
+function absentPDF() {
+  var all = list(), arr = sorted(all.filter(function (s) { return s.status === 'لم يبدأ'; }));
+  if (!arr.length) throw new Error('لا يوجد طلاب لم يدخلوا الاختبار في هذا الاختيار');
+  var cs = []; arr.forEach(function (s) { if (cs.indexOf(s.cls) < 0) cs.push(s.cls); });
+  var h = header('الطلاب الذين لم يدخلوا الاختبار') +
+    '<div class="kp avoid"><div><b>' + ar(all.length) + '</b>عدد الطلاب</div><div><b style="color:#b03a2e">' + ar(arr.length) + '</b>لم يدخلوا</div><div><b>' + ar(all.length - arr.length) + '</b>دخلوا</div><div><b>' + ar(Math.round(100 * arr.length / all.length)) + '٪</b>نسبة الغياب</div></div>';
+  cs.forEach(function (c) {
+    var g = arr.filter(function (s) { return s.cls === c; });
+    h += '<h2>' + esc(c) + ' — ' + ar(g.length) + ' ' + (g.length > 2 && g.length < 11 ? 'طلاب' : 'طالبًا') + '</h2><table><thead><tr><th style="width:34px">م</th><th>اسم الطالب</th><th style="width:150px">حساب مدرستي</th><th style="width:170px">ملاحظة</th></tr></thead><tbody>' +
+      g.map(function (s, i) { return '<tr><td>' + ar(i + 1) + '</td><td class="nm">' + esc(s.name) + '</td><td data-keep dir="ltr">' + esc(s.acc.split('@')[0]) + '</td><td></td></tr>'; }).join('') + '</tbody></table>';
+  });
+  h += '<p style="font-size:11px;color:#6b7a89">يشمل الكشف من لم يسجّل الدخول ولم يبدأ الاختبار حتى وقت إصداره.</p>' + footer();
+  return makePDF(h, 'mihak-absent-' + fileTag() + '.pdf');
 }
 function chartImg(cfg, w, hgt) {
   var c = document.createElement('canvas'); c.width = w; c.height = hgt; c.style.width = w + 'px'; c.style.height = hgt + 'px';
