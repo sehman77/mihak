@@ -53,6 +53,16 @@ css.textContent = [
 '#tp .bars{display:grid;gap:7px}#tp .bar{display:grid;grid-template-columns:150px 1fr 48px;gap:8px;align-items:center;font-size:14px}',
 '#tp .bar i{display:block;height:12px;border-radius:6px;background:#eef1f4;overflow:hidden}#tp .bar i s{display:block;height:100%;background:#0f5c5a}',
 '#tp .note{background:#fff7e6;border:1px solid #f1d9a6;border-radius:12px;padding:10px 14px;font-size:14px}',
+'#tp .smap .bands{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-bottom:12px}',
+'#tp .smap .band{border-radius:14px;padding:8px 10px;text-align:center;cursor:pointer;border:2px solid transparent}',
+'#tp .smap .band.on{border-color:#1d2b3a}#tp .smap .band b{display:block;font-family:"Graphik Arabic";font-size:24px;line-height:1.2}#tp .smap .band small{font-size:12.5px}',
+'#tp .smap .sr{display:grid;grid-template-columns:46px 1fr 40px;gap:8px;align-items:center;padding:3px 4px;border-radius:10px;cursor:pointer}',
+'#tp .smap .sr:hover{background:#f6f9f9}#tp .smap .sr.on{background:#eef5f5}',
+'#tp .smap .sc{font-family:"Graphik Arabic";font-weight:700;border-radius:9px;text-align:center;font-size:15px;padding:2px 0;color:#fff}',
+'#tp .smap .tr{height:22px;background:#f1f4f6;border-radius:8px;overflow:hidden;display:flex;gap:2px;padding:2px}',
+'#tp .smap .tr i{display:block;flex:1 1 14px;max-width:14px;min-width:3px;border-radius:4px}#tp .smap .cn{font-family:"Graphik Arabic";font-weight:700;text-align:center;color:#1d2b3a}',
+'#tp .smap .names{margin:4px 0 10px 54px;display:flex;flex-wrap:wrap;gap:6px}#tp .smap .names span{background:#fff;border:1px solid #e3e8ee;border-radius:999px;padding:2px 10px;font-size:13.5px;cursor:pointer}',
+'#tp .smap .zero{color:#b6c0c9}',
 '#tp canvas{max-height:300px}',
 '.tlogin{max-width:380px;margin:12vh auto 0}',
 '#tp .qv{border:1px solid #e3e8ee;border-radius:16px;padding:12px 14px;margin-bottom:12px;background:#fff;-webkit-user-select:text;user-select:text}',
@@ -164,6 +174,44 @@ function render() {
   var f = { home: vHome, settings: vSettings, students: vStudents, questions: vQuestions, analysis: vAnalysis, export: vExport, guests: vGuests, log: vLog }[T.tab];
   f();
 }
+
+/* ---------- خريطة الدرجات: عدد الطلاب عند كل درجة ---------- */
+var BANDS = [
+  { n: 'ممتاز', lo: 18, hi: 20, c: '#1e8449', bg: '#e8f6ee' },
+  { n: 'جيد جدًا', lo: 15, hi: 17.99, c: '#0f5c5a', bg: '#e6f1f1' },
+  { n: 'جيد', lo: 12, hi: 14.99, c: '#c48a1c', bg: '#fff4e0' },
+  { n: 'مقبول', lo: 10, hi: 11.99, c: '#d4741f', bg: '#fdeee2' },
+  { n: 'دون ١٠', lo: 0, hi: 9.99, c: '#b03a2e', bg: '#fbeceb' }
+];
+function bandOf(v) { for (var i = 0; i < BANDS.length; i++) if (v >= BANDS[i].lo && v <= BANDS[i].hi + 0.001) return BANDS[i]; return BANDS[BANDS.length - 1]; }
+function scoreMap() {
+  var done = list().filter(function (s) { return s.status === 'أُرسل' && s.s20 !== null; });
+  if (!done.length) return '<div class="card smap"><h3>خريطة الدرجات</h3><p style="margin:0;color:#6b7a89">ستظهر هنا أعداد الطلاب عند كل درجة بعد أن يرسلوا اختباراتهم.</p></div>';
+  var by = {}; done.forEach(function (s) { var k = Math.round(+s.s20); (by[k] = by[k] || []).push(s); });
+  var mx = 1; for (var k in by) mx = Math.max(mx, by[k].length);
+  var h = '<div class="card smap"><h3>خريطة الدرجات <small style="color:#6b7a89;font-weight:400">— ' + ar(done.length) + ' طالبًا أرسلوا</small></h3><div class="bands">';
+  BANDS.forEach(function (b, i) {
+    var n = done.filter(function (s) { return bandOf(+s.s20) === b; }).length;
+    h += '<div class="band' + (T.band === i ? ' on' : '') + '" data-b="' + i + '" style="background:' + b.bg + ';color:' + b.c + '"><b>' + ar(n) + '</b><small>' + b.n + ' (' + ar(b.lo) + (b.lo === 0 ? '–٩' : b.lo === 18 ? '–٢٠' : '–' + ar(Math.floor(b.hi))) + ')</small><br><small>' + ar(Math.round(100 * n / done.length)) + '٪</small></div>';
+  });
+  h += '</div>';
+  for (var sc = 20; sc >= 0; sc--) {
+    var arr = by[sc] || [], b = bandOf(sc);
+    if (T.band !== undefined && T.band !== null && BANDS[T.band] !== b) continue;
+    if (!arr.length && sc < 20 && T.hideZero) continue;
+    h += '<div class="sr' + (T.openScore === sc ? ' on' : '') + '" data-s="' + sc + '"><span class="sc" style="background:' + b.c + '">' + ar(sc) + '</span><span class="tr">' +
+      arr.map(function () { return '<i style="background:' + b.c + '"></i>'; }).join('') + '</span><span class="cn' + (arr.length ? '' : ' zero') + '">' + ar(arr.length) + '</span></div>';
+    if (T.openScore === sc && arr.length) h += '<div class="names">' + arr.sort(function (x, y) { return x.name.localeCompare(y.name, 'ar'); }).map(function (s) { return '<span data-a="' + s.acc + '">' + esc(s.name) + ' <small style="color:#6b7a89">' + esc(s.cls.replace('الثاني ', '')) + '</small></span>'; }).join('') + '</div>';
+  }
+  h += '<div class="row" style="margin-top:8px;font-size:13px;color:#6b7a89">اضغط على درجة لترى أسماء أصحابها، وعلى فئة لتصفيتها. <label style="display:inline-flex;gap:4px;align-items:center;margin:0 8px"><input type="checkbox" id="hz" style="width:auto" ' + (T.hideZero ? 'checked' : '') + '> إخفاء الدرجات الفارغة</label></div></div>';
+  return h;
+}
+function bindScoreMap() {
+  [].forEach.call(root.querySelectorAll('.smap .band'), function (el) { el.onclick = function () { var b = +el.getAttribute('data-b'); T.band = T.band === b ? null : b; T.openScore = null; render(); }; });
+  [].forEach.call(root.querySelectorAll('.smap .sr'), function (el) { el.onclick = function () { var s = +el.getAttribute('data-s'); T.openScore = T.openScore === s ? null : s; render(); }; });
+  [].forEach.call(root.querySelectorAll('.smap .names span'), function (el) { el.onclick = function () { studentDrawer(el.getAttribute('data-a')); }; });
+  var hz = root.querySelector('#hz'); if (hz) hz.onchange = function () { T.hideZero = hz.checked; render(); };
+}
 function vHome() {
   var st = stats(list()), cfg = T.data.settings, open = cfg.isOpen === 'نعم';
   var nowS = T.data.now, stText, stColor;
@@ -180,9 +228,10 @@ function vHome() {
     '<div class="card"><h3>حالة الاختبار: <span style="color:' + stColor + '">' + stText + '</span></h3>' +
     '<div class="row" style="font-size:14px;color:#6b7a89">من ' + fmt(cfg.startAt) + ' إلى ' + fmt(cfg.endAt) + ' — المدة ' + ar(cfg.durationMin) + ' دقيقة</div>' +
     '<div class="row" style="margin-top:10px"><button class="b ' + (open ? 'r' : 'g') + '" id="tToggle">' + (open ? 'إغلاق الاختبار' : 'فتح الاختبار الآن') + '</button><button class="b l" id="tToSet">تعديل الموعد والمدة</button></div><div class="msg" id="hMsg"></div></div>' +
+    scoreMap() +
     '<div class="card"><h3>يختبرون الآن</h3>' + runningTable() + '</div>' +
     '<p class="note">تتحدّث هذه الصفحة تلقائيًا كل ٣٠ ثانية.</p>';
-  frame(h); bindChips();
+  frame(h); bindChips(); bindScoreMap();
   $('#tToSet').onclick = function () { T.tab = 'settings'; render(); };
   $('#tToggle').onclick = function () {
     var x = { isOpen: !open };
@@ -272,12 +321,13 @@ function vAnalysis() {
   var items = itemStats(arr), hard = items.slice().sort(function (a, b) { return a.pct - b.pct; }).slice(0, 10);
   var h = chips() + '<div class="kpis">' +
     kp(st.done, 'أرسلوا') + kp(st.mean, 'المتوسط') + kp(st.median, 'الوسيط') + kp(st.max, 'الأعلى') + kp(st.min, 'الأدنى') + kp(st.sd, 'الانحراف المعياري') + kp(st.pass + '٪', 'نسبة النجاح (١٠ فأعلى)') + '</div>' +
+    scoreMap() +
     '<div class="grid2"><div class="card"><h3>توزيع الدرجات (من ٢٠)</h3><canvas id="c1"></canvas></div><div class="card"><h3>متوسط كل فصل</h3><canvas id="c2"></canvas></div></div>' +
     '<div class="card"><h3>إتقان الوحدات</h3><canvas id="c3"></canvas></div>' +
     '<div class="card"><h3>أصعب عشرة أسئلة</h3><div class="tw"><table><tr><th>السؤال (ترتيبه في النموذج الأصلي)</th><th>الوحدة</th><th>نسبة الإجابة الصحيحة</th><th>تركوه</th></tr>' +
     hard.map(function (x) { return '<tr><td>س' + ar(x.id) + '</td><td>' + esc(x.unit) + '</td><td><b style="color:' + (x.pct < 40 ? RED : BRAND) + '">' + ar(x.pct) + '٪</b></td><td>' + ar(x.blank) + '</td></tr>'; }).join('') + '</table></div></div>' +
     '<div class="card"><h3>كل الأسئلة</h3><canvas id="c4" style="max-height:340px"></canvas></div>';
-  frame(h); bindChips();
+  frame(h); bindScoreMap(); bindChips();
   lib('chart').then(function () {
     Chart.defaults.font.family = 'Expo Arabic'; Chart.defaults.color = '#1d2b3a';
     var cs = classes(), cm = cs.map(function (c) { return stats(T.data.students.filter(function (s) { return s.cls === c; })).mean; });
