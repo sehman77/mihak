@@ -355,13 +355,26 @@ function guestMsg(g) {
     '🔗 الرابط: https://mihak.binsehman.com\n' + '🔑 اضغط «لست من طلاب الصف؟ ادخل برمز الضيف» ثم اكتب الرمز: ' + g.code + '\n' +
     '⏱️ المدة: ' + T.data.settings.durationMin + ' دقيقة من لحظة البدء، ومحاولة واحدة.\n\nبعد الإرسال تظهر لك درجتك مباشرة. شاكر لك تعاونك، وبالله التوفيق.';
 }
+function waNum(p) {
+  p = String(p || '').replace(/[٠-٩]/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'.indexOf(d); }).replace(/\D/g, '');
+  if (p.indexOf('00') === 0) p = p.slice(2);
+  if (/^05\d{8}$/.test(p)) p = '966' + p.slice(1);
+  else if (/^5\d{8}$/.test(p)) p = '966' + p;
+  return p.length >= 9 ? p : '';
+}
+function sendGuest(g) {
+  var n = waNum(g.phone), msg = guestMsg(g);
+  if (n) { window.open('https://wa.me/' + n + '?text=' + encodeURIComponent(msg), '_blank'); return Promise.resolve('wa'); }
+  return Promise.resolve(shareText(msg));
+}
 function shareText(t) {
   if (navigator.share && /Android|iPhone|iPad/i.test(navigator.userAgent)) return navigator.share({ text: t }).catch(function () {});
   if (navigator.clipboard) return navigator.clipboard.writeText(t).then(function () { return 'copied'; });
 }
 function vGuests() {
   frame('<div class="card"><h3>إضافة ضيف</h3><p style="font-size:13.5px;color:#6b7a89;margin:0">الضيوف (المدير، الزملاء، طلاب من خارج المدرسة…) يحلّون الاختبار بنموذج خاص بهم، ويرون درجتهم فقط دون الإجابات الصحيحة، ولا تدخل نتائجهم في نتائج طلابك ولا تحليلهم. ويختبرون في أي وقت دون التقيّد بموعد الطلاب.</p>' +
-    '<div class="grid2"><div><label>الاسم</label><input id="gName" placeholder="مثل: أ. عبدالله الشهري"></div><div><label>الصفة (اختياري)</label><input id="gNote" placeholder="مدير المدرسة، زميل، طالب من مدرسة أخرى…"></div></div>' +
+    '<div class="grid2"><div><label>الاسم</label><input id="gName" placeholder="مثل: أ. عبدالله الشهري"></div><div><label>رقم الجوال (واتساب)</label><input id="gPhone" inputmode="tel" placeholder="05xxxxxxxx" style="direction:ltr;text-align:right"></div></div>' +
+    '<label>الصفة (اختياري)</label><input id="gNote" placeholder="مدير المدرسة، زميل، طالب من مدرسة أخرى…">' +
     '<div class="row" style="margin-top:10px"><button class="b" id="gAdd">إنشاء رمز للضيف</button></div><div class="msg" id="gMsg"></div><div id="gNew"></div></div>' +
     '<div class="card"><h3>الضيوف</h3><div id="gList" class="loading"><div class="spin"></div></div></div>');
   var load = function () {
@@ -370,14 +383,14 @@ function vGuests() {
       var box = root.querySelector('#gList'); if (!box) return;
       if (!r.guests.length) { box.outerHTML = '<p id="gList" style="color:#6b7a89;margin:0">لا يوجد ضيوف بعد.</p>'; return; }
       box.outerHTML = '<div id="gList" class="tw"><table><tr><th>الاسم</th><th>الصفة</th><th>الرمز</th><th>الحالة</th><th>من ٦٨</th><th>من ٢٠</th><th>إجراءات</th></tr>' + r.guests.map(function (g) {
-        return '<tr><td>' + esc(g.name) + (g.active ? '' : ' <span class="st n">موقوف</span>') + '</td><td>' + esc(g.note || '—') + '</td><td style="direction:ltr;font-family:Graphik Arabic;letter-spacing:2px">' + esc(g.code) + '</td><td>' + badge(g) + '</td><td>' + (g.score === null ? '—' : ar(g.score)) + '</td><td><b>' + (g.s20 === null ? '—' : ar(g.s20)) + '</b></td>' +
-          '<td><div class="row" style="gap:4px;flex-wrap:nowrap"><button class="b l" data-g="msg" data-c="' + g.code + '">الرسالة</button>' + (g.status !== 'لم يبدأ' ? '<button class="b l" data-g="view" data-c="' + g.code + '">إجاباته</button>' : '') +
+        return '<tr><td>' + esc(g.name) + (g.active ? '' : ' <span class="st n">موقوف</span>') + (waNum(g.phone) ? '<br><small style="color:#6b7a89;direction:ltr;display:inline-block">' + esc(String(g.phone).replace(/^'/, '')) + '</small>' : '') + '</td><td>' + esc(g.note || '—') + '</td><td style="direction:ltr;font-family:Graphik Arabic;letter-spacing:2px">' + esc(g.code) + '</td><td>' + badge(g) + '</td><td>' + (g.score === null ? '—' : ar(g.score)) + '</td><td><b>' + (g.s20 === null ? '—' : ar(g.s20)) + '</b></td>' +
+          '<td><div class="row" style="gap:4px;flex-wrap:nowrap"><button class="b ' + (waNum(g.phone) ? 'g' : 'l') + '" data-g="msg" data-c="' + g.code + '">' + (waNum(g.phone) ? 'واتساب' : 'الرسالة') + '</button>' + (g.status !== 'لم يبدأ' ? '<button class="b l" data-g="view" data-c="' + g.code + '">إجاباته</button>' : '') +
           '<button class="b l" data-g="toggle" data-c="' + g.code + '">' + (g.active ? 'إيقاف' : 'تفعيل') + '</button><button class="b l" data-g="reopen" data-c="' + g.code + '">إعادة</button><button class="b r" data-g="delete" data-c="' + g.code + '">حذف</button></div></td></tr>';
       }).join('') + '</table></div>';
       [].forEach.call(root.querySelectorAll('[data-g]'), function (b) {
         b.onclick = function () {
           var op = b.getAttribute('data-g'), code = b.getAttribute('data-c'), g = T.guests.filter(function (x) { return x.code === code; })[0];
-          if (op === 'msg') { Promise.resolve(shareText(guestMsg(g))).then(function (x) { root.querySelector('#gMsg').innerHTML = x === 'copied' ? '<span class="ok">نُسخت رسالة ' + esc(g.name) + '، الصقها في واتساب.</span>' : ''; }); return; }
+          if (op === 'msg') { sendGuest(g).then(function (x) { root.querySelector('#gMsg').innerHTML = x === 'copied' ? '<span class="ok">نُسخت رسالة ' + esc(g.name) + '، الصقها في واتساب.</span>' : (x === 'wa' ? '<span class="ok">فُتحت محادثة ' + esc(g.name) + ' في واتساب والرسالة جاهزة، اضغط إرسال.</span>' : ''); }); return; }
           if (op === 'view') { T.qacc = 'g:' + code; T.tab = 'questions'; return render(); }
           if (op === 'delete' && !window.confirm('حذف الضيف «' + g.name + '» ونتيجته نهائيًا؟')) return;
           if (op === 'reopen' && !window.confirm('إعادة الاختبار للضيف «' + g.name + '» من البداية؟')) return;
@@ -388,16 +401,17 @@ function vGuests() {
     });
   };
   root.querySelector('#gAdd').onclick = function () {
-    var name = root.querySelector('#gName').value.trim(), note = root.querySelector('#gNote').value.trim();
+    var name = root.querySelector('#gName').value.trim(), note = root.querySelector('#gNote').value.trim(), phone = root.querySelector('#gPhone').value.trim();
     if (!name) { root.querySelector('#gMsg').innerHTML = '<span class="er">اكتب اسم الضيف</span>'; return; }
+    if (phone && !waNum(phone)) { root.querySelector('#gMsg').innerHTML = '<span class="er">رقم الجوال غير صحيح، اكتبه مثل 0551234567</span>'; return; }
     var btn = this; btn.disabled = true;
-    api({ action: 'tguest', op: 'add', name: name, note: note }).then(function (r) {
+    api({ action: 'tguest', op: 'add', name: name, note: note, phone: phone }).then(function (r) {
       btn.disabled = false;
       if (!r.ok) { root.querySelector('#gMsg').innerHTML = '<span class="er">' + esc(r.err) + '</span>'; return; }
-      var g = { name: name, note: note, code: r.code };
-      root.querySelector('#gName').value = ''; root.querySelector('#gNote').value = '';
-      root.querySelector('#gNew').innerHTML = '<div class="note" style="margin-top:12px"><b>رمز ' + esc(name) + ':</b><div class="codebox">' + esc(r.code) + '</div><button class="b g" id="gSend" style="width:100%;margin-top:8px">إرسال الرسالة مع الرابط والرمز</button></div>';
-      root.querySelector('#gSend').onclick = function () { Promise.resolve(shareText(guestMsg(g))).then(function (x) { if (x === 'copied') root.querySelector('#gMsg').innerHTML = '<span class="ok">نُسخت الرسالة، الصقها في واتساب.</span>'; }); };
+      var g = { name: name, note: note, code: r.code, phone: phone };
+      root.querySelector('#gName').value = ''; root.querySelector('#gNote').value = ''; root.querySelector('#gPhone').value = '';
+      root.querySelector('#gNew').innerHTML = '<div class="note" style="margin-top:12px"><b>رمز ' + esc(name) + ':</b><div class="codebox">' + esc(r.code) + '</div><button class="b g" id="gSend" style="width:100%;margin-top:8px">' + (waNum(phone) ? 'إرسال الرمز إليه عبر واتساب' : 'نسخ الرسالة مع الرابط والرمز') + '</button></div>';
+      root.querySelector('#gSend').onclick = function () { sendGuest(g).then(function (x) { if (x === 'copied') root.querySelector('#gMsg').innerHTML = '<span class="ok">نُسخت الرسالة، الصقها في واتساب.</span>'; if (x === 'wa') root.querySelector('#gMsg').innerHTML = '<span class="ok">فُتحت محادثته في واتساب والرسالة جاهزة، اضغط إرسال.</span>'; }); };
       load();
     });
   };
