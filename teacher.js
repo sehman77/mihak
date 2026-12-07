@@ -67,6 +67,10 @@ css.textContent = [
 '#tp .rt{display:grid;grid-template-columns:28px 1fr auto auto;gap:8px;align-items:center;padding:7px 4px;border-bottom:1px solid #eef1f4;cursor:pointer}',
 '#tp .rt input{width:20px;height:20px;margin:0}#tp .rt .s{font-family:"Graphik Arabic";font-weight:700;color:#fff;border-radius:7px;min-width:34px;text-align:center;padding:1px 6px}',
 '#tp .rt small{color:#6b7a89}#tp .rtbar{position:sticky;bottom:0;background:#fff;border-top:1px solid #e3e8ee;padding:10px 0;margin-top:8px}',
+'#tp .scards{display:flex;flex-direction:column;gap:6px}#tp .sc2{display:flex;align-items:center;gap:10px;border:1px solid #e9edf1;border-radius:14px;padding:8px 10px;cursor:pointer;background:#fff}',
+'#tp .sc2 .n{color:#9aa7b3;font-size:12px;min-width:18px;text-align:center}#tp .sc2 .m{flex:1;min-width:0}#tp .sc2 .m b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+'#tp .sc2 .m small{font-size:12.5px;color:#6b7a89}#tp .sc2 .g{min-width:54px;border-radius:12px;text-align:center;padding:4px 6px;line-height:1.15}#tp .sc2 .g b{display:block;font-family:"Graphik Arabic";font-size:20px}#tp .sc2 .g small{font-size:11px}',
+'#tp .qgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:5px}#tp .qgrid div{border-radius:10px;padding:5px 2px;text-align:center;line-height:1.2;color:#fff}#tp .qgrid b{display:block;font-size:12px;opacity:.9}#tp .qgrid span{font-family:"Graphik Arabic";font-size:15px;font-weight:700}',
 '#tp canvas{max-height:300px}',
 '.tlogin{max-width:380px;margin:12vh auto 0}',
 '#tp .qv{border:1px solid #e3e8ee;border-radius:16px;padding:12px 14px;margin-bottom:12px;background:#fff;-webkit-user-select:text;user-select:text}',
@@ -317,14 +321,20 @@ function vSettings() {
 function vStudents() {
   var rows = list().filter(function (s) { return !T.q || s.name.indexOf(T.q) >= 0 || s.acc.indexOf(T.q.toLowerCase()) >= 0; });
   var h = chips() + '<div class="card"><div class="row" style="margin-bottom:10px"><input id="qS" placeholder="ابحث بالاسم أو الحساب" value="' + esc(T.q) + '" style="max-width:320px"></div>' +
-    '<div class="tw"><table><tr><th>#</th><th>الاسم</th><th>الفصل</th><th>الحالة</th><th>من ٦٨</th><th>من ٢٠</th><th>خروج</th><th>إضافي</th><th>الرمز</th></tr>' +
+    (window.innerWidth < 720 ? '<div class="scards">' + rows.map(function (s, i) {
+      var b = s.s20 === null ? null : bandOf(+s.s20);
+      return '<div class="sc2 click" data-a="' + s.acc + '"><span class="n">' + ar(i + 1) + '</span><div class="m"><b>' + esc(s.name) + '</b><small>' + esc(s.cls) + ' · ' + badge(s) +
+        (s.exits ? ' · خروج ' + ar(s.exits) : '') + (s.extra ? ' · +' + ar(s.extra) + ' د' : '') + '</small></div>' +
+        '<div class="g" style="' + (b ? 'background:' + b.bg + ';color:' + b.c : 'background:#f1f4f6;color:#9aa7b3') + '"><b>' + (s.s20 === null ? '—' : ar(s.s20)) + '</b><small>' + (s.score === null ? '' : ar(s.score) + '/٦٨') + '</small></div></div>';
+    }).join('') + '</div>' :
+    '<div class="tw"><table><tr><th>#</th><th>الاسم</th><th>الفصل</th><th>الحالة</th><th>من ٦٨</th><th>من ٢٠</th><th>خروج</th><th>إضافي</th></tr>' +
     rows.map(function (s, i) {
-      return '<tr class="click" data-a="' + s.acc + '"><td>' + ar(i + 1) + '</td><td>' + esc(s.name) + '</td><td>' + esc(s.cls) + '</td><td>' + badge(s) + '</td><td>' + (s.score === null ? '—' : ar(s.score)) + '</td><td><b>' + (s.s20 === null ? '—' : ar(s.s20)) + '</b></td><td>' + ar(s.exits) + '</td><td>' + (s.extra ? ar(s.extra) + ' د' : '—') + '</td><td>' + ar(s.pin) + '</td></tr>';
-    }).join('') + '</table></div><p style="font-size:13px;color:#6b7a89;margin:8px 0 0">اضغط على أي طالب لتمديد وقته، أو إعادة فتح الاختبار له، أو تغيير رمزه، أو تنزيل تقريره.</p></div>';
+      return '<tr class="click" data-a="' + s.acc + '"><td>' + ar(i + 1) + '</td><td>' + esc(s.name) + '</td><td>' + esc(s.cls) + '</td><td>' + badge(s) + '</td><td>' + (s.score === null ? '—' : ar(s.score)) + '</td><td><b>' + (s.s20 === null ? '—' : ar(s.s20)) + '</b></td><td>' + ar(s.exits) + '</td><td>' + (s.extra ? ar(s.extra) + ' د' : '—') + '</td></tr>';
+    }).join('') + '</table></div>') + '<p style="font-size:13px;color:#6b7a89;margin:8px 0 0">اضغط على أي طالب لتمديد وقته، أو إعادة فتح الاختبار له، أو تغيير رمزه، أو تنزيل تقريره.</p></div>';
   frame(h); bindChips(); bindRows();
   var q = $('#qS'); q.oninput = function () { T.q = q.value.trim(); var pos = q.selectionStart; vStudents(); var n = $('#qS'); n.focus(); n.setSelectionRange(pos, pos); };
 }
-function bindRows() { [].forEach.call(root.querySelectorAll('tr.click'), function (tr) { tr.onclick = function () { studentDrawer(tr.getAttribute('data-a')); }; }); }
+function bindRows() { [].forEach.call(root.querySelectorAll('tr.click,.sc2.click'), function (tr) { tr.onclick = function () { studentDrawer(tr.getAttribute('data-a')); }; }); }
 function studentDrawer(acc) {
   var s = T.data.students.filter(function (x) { return x.acc === acc; })[0]; if (!s) return;
   var d = document.createElement('div'); d.className = 'drawer';
@@ -367,9 +377,12 @@ function vAnalysis() {
     scoreMap() +
     '<div class="grid2"><div class="card"><h3>توزيع الدرجات (من ٢٠)</h3><canvas id="c1"></canvas></div><div class="card"><h3>متوسط كل فصل</h3><canvas id="c2"></canvas></div></div>' +
     '<div class="card"><h3>إتقان الوحدات</h3><canvas id="c3"></canvas></div>' +
-    '<div class="card"><h3>أصعب عشرة أسئلة</h3><div class="tw"><table><tr><th>السؤال (ترتيبه في النموذج الأصلي)</th><th>الوحدة</th><th>نسبة الإجابة الصحيحة</th><th>تركوه</th></tr>' +
-    hard.map(function (x) { return '<tr><td>س' + ar(x.id) + '</td><td>' + esc(x.unit) + '</td><td><b style="color:' + (x.pct < 40 ? RED : BRAND) + '">' + ar(x.pct) + '٪</b></td><td>' + ar(x.blank) + '</td></tr>'; }).join('') + '</table></div></div>' +
-    '<div class="card"><h3>كل الأسئلة</h3><canvas id="c4" style="max-height:340px"></canvas></div>';
+    '<div class="card"><h3>أصعب عشرة أسئلة</h3><p style="margin:-4px 0 8px;font-size:12.5px;color:#6b7a89">رقم السؤال حسب ترتيبه في النموذج الأصلي.</p>' +
+    hard.map(function (x) { return '<div style="display:flex;align-items:center;gap:8px;padding:6px 2px;border-bottom:1px solid #eef1f4"><b style="min-width:40px;font-family:Graphik Arabic">س' + ar(x.id) + '</b><span style="flex:1;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(x.unit) + '</span><b style="color:' + (x.pct < 40 ? RED : BRAND) + '">' + ar(x.pct) + '٪</b><small style="color:#6b7a89;min-width:62px;text-align:left">' + (x.blank ? 'تركه ' + ar(x.blank) : '') + '</small></div>'; }).join('') + '</div>' +
+    '<div class="card"><h3>كل الأسئلة — نسبة الإجابة الصحيحة</h3><div class="qgrid">' + items.slice().sort(function (a, b) { return a.id - b.id; }).map(function (x) {
+      var c = x.pct >= 80 ? '#1e8449' : x.pct >= 60 ? '#0f5c5a' : x.pct >= 40 ? '#c48a1c' : '#b03a2e';
+      return '<div style="background:' + c + '"><b>س' + ar(x.id) + '</b><span>' + ar(x.pct) + '٪</span></div>'; }).join('') + '</div>' +
+    '<p style="margin:8px 0 0;font-size:12.5px;color:#6b7a89">الأخضر ٨٠٪ فأكثر، والأخضر الداكن ٦٠–٧٩٪، والذهبي ٤٠–٥٩٪، والأحمر أقل من ٤٠٪.</p></div>';
   frame(h); bindScoreMap(); bindChips();
   lib('chart').then(function () {
     Chart.defaults.font.family = 'Expo Arabic'; Chart.defaults.color = '#1d2b3a';
@@ -378,7 +391,6 @@ function vAnalysis() {
     T.charts.push(chart('c1', distChart(st.vals)));
     T.charts.push(chart('c2', { type: 'bar', data: { labels: cs, datasets: [{ data: cm, backgroundColor: GOLD, borderRadius: 8 }] }, options: base(20) }));
     T.charts.push(chart('c3', { type: 'bar', data: { labels: us.map(function (u) { return u.unit; }), datasets: [{ data: us.map(function (u) { return u.pct; }), backgroundColor: us.map(function (u) { return u.pct >= 50 ? BRAND : RED; }), borderRadius: 6 }] }, options: base(100, true) }));
-    T.charts.push(chart('c4', { type: 'bar', data: { labels: items.map(function (x) { return ar(x.id); }), datasets: [{ data: items.map(function (x) { return x.pct; }), backgroundColor: items.map(function (x) { return x.pct >= 50 ? BRAND : RED; }) }] }, options: base(100) }));
   });
 }
 function kp(v, t) { return '<div class="kpi"><b>' + ar(v) + '</b><small>' + t + '</small></div>'; }
@@ -549,9 +561,14 @@ function makePDF(parts, name) {
   return lib('pdf').then(function () { return document.fonts ? document.fonts.ready : null; }).then(function () {
     var wrap = document.createElement('div'); wrap.className = 'pdfwrap'; document.body.appendChild(wrap);
     var els = parts.map(function (h) { var el = document.createElement('div'); el.className = 'pdfdoc'; el.innerHTML = h; wrap.appendChild(el); splitWords(el); return el; });
+    var pg = null, tot = els.length;
+    if (tot > 1) { pg = document.createElement('div'); pg.style.cssText = 'position:fixed;bottom:18px;left:50%;transform:translateX(-50%);z-index:2147483600;background:#1d2b3a;color:#fff;border-radius:999px;padding:10px 18px;font:15px Expo Arabic,sans-serif;direction:rtl;box-shadow:0 6px 20px rgba(0,0,0,.2)'; document.body.appendChild(pg); }
+    var tick = function (i) { if (pg) pg.textContent = 'جارٍ إعداد التقرير ' + ar(i) + ' من ' + ar(tot) + '…'; };
+    tick(1);
     var w = html2pdf().set(PDFOPT).from(els[0]).toPdf();
-    els.slice(1).forEach(function (el) { w = w.get('pdf').then(function (pdf) { pdf.addPage(); }).from(el).toContainer().toCanvas().toPdf(); });
-    return w.outputPdf('blob').then(function (blob) { wrap.remove(); return share(blob, name, 'application/pdf'); }, function (e) { wrap.remove(); throw e; });
+    els.slice(1).forEach(function (el, k) { w = w.get('pdf').then(function (pdf) { tick(k + 2); pdf.addPage(); }).from(el).toContainer().toCanvas().toPdf(); });
+    var done = function () { wrap.remove(); if (pg) pg.remove(); };
+    return w.outputPdf('blob').then(function (blob) { done(); return share(blob, name, 'application/pdf'); }, function (e) { done(); throw e; });
   });
 }
 /* html2canvas يُسقط المسافات بين الكلمات العربية؛ نجعل كل كلمة عنصرًا مستقلًا ليحفظ المتصفح مواضعها */
