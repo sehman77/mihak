@@ -186,7 +186,7 @@ function startWatch() {
     if (!T.data || !T.token || root.classList.contains('hide')) return;
     var active = T.data.students.some(function (s) { return s.retake > 0 && s.status !== 'أُرسل'; }); if (!active) return;
     if (T.tab === 'home') return; /* المتابعة تتحدث وحدها */
-    if (T.tab === 'retake') { loadData(); return; }
+    if (T.tab === 'retake') { var ae = document.activeElement; if (ae && /INPUT|SELECT|TEXTAREA/.test(ae.tagName) && root.contains(ae)) return; loadData(); return; }
     api({ action: 'tdata' }).then(function (r) { if (!r.ok || !T.data) return; normalize_(r); diffAlerts(T.data.students, r.students); T.data = r; }).catch(function () {});
   }, 30000);
 }
@@ -329,7 +329,7 @@ function vRetake() {
   var sent = list().filter(function (s) { return s.status === 'أُرسل' && s.s20 !== null; }).sort(function (a, b) { return a.s20 - b.s20 || a.name.localeCompare(b.name, 'ar'); });
   if (!T.rtSel || T.rtKey !== T.rtMax + '|' + T.cls) { T.rtSel = {}; T.rtKey = T.rtMax + '|' + T.cls; sent.forEach(function (s) { if (s.s20 < T.rtMax) T.rtSel[s.acc] = 1; }); }
   var n = sent.filter(function (s) { return T.rtSel[s.acc]; }).length;
-  if (!T.rtFrom) { var d = new Date(); d.setSeconds(0, 0); d.setMinutes(Math.ceil(d.getMinutes() / 5) * 5); T.rtFrom = d.getTime(); T.rtTo = T.rtFrom + 3 * 3600000; }
+  if (!T.rtFrom || T.rtFrom < Date.now() - 10 * 60000) { var d = new Date(); d.setSeconds(0, 0); d.setMinutes(Math.ceil(d.getMinutes() / 5) * 5); T.rtFrom = d.getTime(); T.rtTo = T.rtFrom + 3 * 3600000; }
   var againH = '';
   var again = list().filter(function (s) { return s.retake > 0 && s.ownTo && s.status !== 'أُرسل'; });
   if (again.length) againH = '<div class="card"><div class="row" style="justify-content:space-between;align-items:center;gap:8px"><h3 style="color:#0f5c5a;margin:0">✓ في فرصتهم الثانية الآن (' + ar(again.length) + ')</h3><button class="b r" id="rtPdf" style="padding:7px 14px">كشف التواصل — PDF</button></div>' +
@@ -347,8 +347,9 @@ function vRetake() {
             return '<button class="b wa" data-wa="' + c.who + '" data-a="' + s.acc + '" style="padding:6px 10px;background:' + (done ? '#e8f6ee;color:#1e8449' : main ? '#25a35a;color:#fff' : '#fff;color:#1e8449;border:1px solid #25a35a') + '"' + (c.shared ? ' title="جوال الطالب هو جوال ولي الأمر نفسه، فتكفي رسالة واحدة"' : '') + '>' + (done ? '✓ ' : '') + c.label + '</button>'; }).join(''); })() + '</div>';
     }).join('') + '</div>';
   var h = chips() +
-    '<div class="card"><h3>الفرصة الثانية</h3><p style="margin:0 0 10px;color:#6b7a89;font-size:14px">يُفتح الاختبار للطلاب المحددين وحدهم في الوقت الذي تختاره، وتُعتمد لكل طالب <b>الدرجة الأعلى</b> من محاولتيه. ويأتي كل طالب <b>نموذج جديد</b> يختلف عن نموذجه السابق في ترتيب الأسئلة والخيارات والأرقام.</p>' +
+    '<div class="card"><h3>فتح فرصة ثانية جديدة</h3><p style="margin:0 0 10px;color:#6b7a89;font-size:14px">يُفتح الاختبار للطلاب المحددين وحدهم في الوقت الذي تختاره، وتُعتمد لكل طالب <b>الدرجة الأعلى</b> من محاولتيه. ويأتي كل طالب <b>نموذج جديد</b> يختلف عن نموذجه السابق في ترتيب الأسئلة والخيارات والأرقام.</p>' +
     '<div class="row" style="align-items:center;gap:8px"><label style="margin:0">حدّد تلقائيًا من درجتهم أقل من</label><input type="number" id="rtMax" min="1" max="20" value="' + T.rtMax + '" style="width:80px"><span>من ٢٠</span></div>' +
+    '<p style="margin:10px 0 0;font-size:13px;color:#8a5a00;background:#fff7e6;padding:8px 10px;border-radius:10px">هذا الموعد للطلاب الذين ستحددهم في القائمة أدناه عند فتح فرصة جديدة فقط، ولا يغيّر موعد من فُتحت لهم الفرصة من قبل. ويُضبط الإغلاق تلقائيًا ليكون بعد الفتح بمدة الاختبار على الأقل.</p>' +
     '<div class="grid2" style="margin-top:8px"><div><label>يُفتح من</label><input type="datetime-local" id="rtFrom" value="' + toLocal(T.rtFrom) + '"></div><div><label>ويُغلق في</label><input type="datetime-local" id="rtTo" value="' + toLocal(T.rtTo) + '"></div></div></div>' +
     '<!--AGAIN-->' +
     '<div class="card"><div class="row" style="justify-content:space-between;align-items:center"><h3 style="margin:0">الطلاب (' + ar(sent.length) + ')</h3><span><button class="b l" id="rtAll" style="padding:6px 12px">تحديد الكل</button> <button class="b l" id="rtNone" style="padding:6px 12px">إلغاء الكل</button></span></div>' +
@@ -376,8 +377,12 @@ function vRetake() {
     Promise.resolve().then(function () { return retakePDF(again); }).catch(function (e) { alert(e.message || 'تعذّر إعداد الملف'); }).then(function () { b.disabled = false; b.textContent = t; });
   };
   root.querySelector('#rtMax').onchange = function () { var v = +this.value; if (v >= 1 && v <= 20) { T.rtMax = v; T.rtSel = null; vRetake(); } };
-  root.querySelector('#rtFrom').onchange = function () { T.rtFrom = fromLocal(this.value); };
+  var minSpan = ((+T.data.settings.durationMin || 0) + 15) * 60000;
+  var fixTo = function () { var base = Math.max(T.rtFrom || 0, Date.now()); if (T.rtFrom && (!T.rtTo || T.rtTo < base + minSpan)) { T.rtTo = base + minSpan; var el = root.querySelector('#rtTo'); if (el && document.activeElement !== el) el.value = toLocal(T.rtTo); } };
+  root.querySelector('#rtFrom').onchange = function () { T.rtFrom = fromLocal(this.value); fixTo(); };
   root.querySelector('#rtTo').onchange = function () { T.rtTo = fromLocal(this.value); };
+  root.querySelector('#rtTo').onblur = function () { fixTo(); };
+  fixTo();
   [].forEach.call(root.querySelectorAll('.rt input[data-a]'), function (c) { c.onchange = function () { if (c.checked) T.rtSel[c.getAttribute('data-a')] = 1; else delete T.rtSel[c.getAttribute('data-a')]; vRetake(); }; });
   root.querySelector('#rtAll').onclick = function () { sent.forEach(function (s) { T.rtSel[s.acc] = 1; }); vRetake(); };
   root.querySelector('#rtNone').onclick = function () { T.rtSel = {}; vRetake(); };
