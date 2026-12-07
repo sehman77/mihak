@@ -225,6 +225,39 @@ function bindScoreMap() {
 }
 
 /* ---------- الفرصة الثانية ---------- */
+
+function waSent(acc, who) { try { return !!localStorage.getItem('mihak_wa_' + acc + '_' + who); } catch (e) { return false; } }
+function localNum(p) { var n = waNum(p); return n && n.indexOf('966') === 0 ? '0' + n.slice(3) : (n || '—'); }
+function niceTime(ms) {
+  if (!ms) return '—';
+  try { return new Date(ms).toLocaleString('ar-SA-u-ca-gregory-nu-arab', { weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' }); } catch (e) { return fmt(ms); }
+}
+function retakeMsg(s, who) {
+  var pv = s.prev && s.prev.s20 !== undefined && s.prev.s20 !== null ? ar(s.prev.s20) : '—';
+  var dur = minAr(T.data.settings.durationMin), from = niceTime(s.ownFrom), to = niceTime(s.ownTo), link = 'https://mihak.binsehman.com';
+  if (who === 'g') return 'السلام عليكم ورحمة الله وبركاته\n\nالمكرم/ ' + (s.guardian && s.guardian.replace(/\s*-\s*$/, '').trim() ? s.guardian.replace(/\s*-\s*$/, '').trim() : 'ولي أمر الطالب') + ' حفظه الله\n\n' +
+    'نفيدكم بأن ابنكم الطالب/ ' + s.name + ' (' + s.cls + ') حصل في اختبار الفترة الثانية لمادة الرياضيات على (' + pv + ' من ٢٠).\n\n' +
+    'وحرصًا على مصلحته أُتيحت له بإذن الله فرصة ثانية (اختبار تحسين) بنموذج جديد، وتُعتمد له الدرجة الأعلى من المحاولتين، فلا يخسر شيئًا.\n\n' +
+    '📅 الموعد: من ' + from + '\nإلى ' + to + '\n⏱️ المدة: ' + dur + ' من لحظة البدء\n🔗 الرابط: ' + link + '\n🔑 الدخول: حسابه في منصة مدرستي، والرمز آخر ٤ أرقام من جوال ولي الأمر.\n\n' +
+    'نأمل حثّه على المراجعة والدخول في الوقت المحدد.\nوفقه الله وبارك فيه.\n\nمعلم المادة/ محمد آل سحمان';
+  return 'السلام عليكم ورحمة الله وبركاته\n\nعزيزي الطالب/ ' + s.name + ' وفقك الله\n\n' +
+    'حصلت في اختبار الفترة الثانية لمادة الرياضيات على (' + pv + ' من ٢٠)، وقد أُتيحت لك بإذن الله فرصة ثانية (اختبار تحسين) بنموذج جديد، وتُعتمد لك الدرجة الأعلى من المحاولتين.\n\n' +
+    '📅 الموعد: من ' + from + '\nإلى ' + to + '\n⏱️ المدة: ' + dur + ' من لحظة البدء\n🔗 الرابط: ' + link + '\n🔑 الدخول: حسابك في منصة مدرستي، والرمز آخر ٤ أرقام من جوال ولي أمرك.\n\n' +
+    'راجع دروسك واستعن بالله، وأنت أهل للتفوق بإذن الله تعالى.\n\nمعلمك/ محمد آل سحمان';
+}
+function retakePDF(arr) {
+  arr = sorted(arr); if (!arr.length) throw new Error('لا يوجد طلاب في الفرصة الثانية');
+  var f = arr[0].ownFrom, t = arr[0].ownTo;
+  var h = header('كشف طلاب الفرصة الثانية للتواصل') +
+    '<p style="margin:0 0 8px;font-size:12px">موعد الفرصة الثانية: من ' + esc(niceTime(f)) + ' إلى ' + esc(niceTime(t)) + ' — تُعتمد الدرجة الأعلى من المحاولتين.</p>' +
+    '<table><thead><tr><th style="width:26px">م</th><th>اسم الطالب</th><th style="width:58px">الفصل</th><th style="width:52px">السابقة من ٢٠</th><th>ولي الأمر</th><th style="width:92px">جوال ولي الأمر</th><th style="width:92px">جوال الطالب</th><th style="width:52px">تم التواصل</th></tr></thead><tbody>' +
+    arr.map(function (s, i) {
+      var pv = s.prev && s.prev.s20 !== undefined && s.prev.s20 !== null ? ar(s.prev.s20) : '—';
+      return '<tr><td>' + ar(i + 1) + '</td><td class="nm">' + esc(s.name) + '</td><td>' + esc(s.cls.replace('الثاني ', '')) + '</td><td><b style="color:#b03a2e">' + pv + '</b></td><td class="nm" style="font-size:11px">' + esc((s.guardian || '').replace(/\s*-\s*$/, '')) + '</td>' +
+        '<td data-keep dir="ltr">' + esc(localNum(s.gphone)) + '</td><td data-keep dir="ltr">' + esc(localNum(s.phone)) + '</td><td>' + (waSent(s.acc, 'g') || waSent(s.acc, 's') ? '✓' : '☐') + '</td></tr>';
+    }).join('') + '</tbody></table>' + footer();
+  return makePDF(h, 'طلاب الفرصة الثانية - ' + fileTag() + '.pdf');
+}
 function vRetake() {
   if (T.rtMax === undefined) T.rtMax = 15;
   var sent = list().filter(function (s) { return s.status === 'أُرسل' && s.s20 !== null; }).sort(function (a, b) { return a.s20 - b.s20 || a.name.localeCompare(b.name, 'ar'); });
@@ -233,7 +266,15 @@ function vRetake() {
   if (!T.rtFrom) { var d = new Date(); d.setSeconds(0, 0); d.setMinutes(Math.ceil(d.getMinutes() / 5) * 5); T.rtFrom = d.getTime(); T.rtTo = T.rtFrom + 3 * 3600000; }
   var againH = '';
   var again = list().filter(function (s) { return s.retake > 0 && s.ownTo && s.status !== 'أُرسل'; });
-  if (again.length) againH = '<div class="card"><h3 style="color:#0f5c5a">✓ في فرصتهم الثانية الآن (' + ar(again.length) + ')</h3>' + again.map(function (s) { return '<div class="rt" style="grid-template-columns:1fr auto;cursor:default"><span>' + esc(s.name) + ' <small>' + esc(s.cls) + '</small></span><small>' + esc(s.status) + (s.ownTo ? ' · حتى ' + fmt(s.ownTo) : '') + '</small></div>'; }).join('') + '</div>';
+  if (again.length) againH = '<div class="card"><div class="row" style="justify-content:space-between;align-items:center;gap:8px"><h3 style="color:#0f5c5a;margin:0">✓ في فرصتهم الثانية الآن (' + ar(again.length) + ')</h3><button class="b r" id="rtPdf" style="padding:7px 14px">كشف التواصل — PDF</button></div>' +
+    '<p style="margin:6px 0 8px;font-size:12.5px;color:#6b7a89">اضغط «ولي الأمر» أو «الطالب» لفتح واتساب برسالة جاهزة فيها درجته وموعد الفرصة الثانية. تظهر علامة ✓ على ما أرسلته.</p>' +
+    again.map(function (s) {
+      var pv = s.prev && s.prev.s20 !== undefined && s.prev.s20 !== null ? ar(s.prev.s20) + ' من ٢٠' : '—';
+      var sg = waSent(s.acc, 'g'), ss = waSent(s.acc, 's');
+      return '<div style="display:flex;align-items:center;gap:8px;padding:8px 2px;border-bottom:1px solid #eef1f4;flex-wrap:wrap"><div style="flex:1;min-width:170px"><b style="font-size:14.5px">' + esc(s.name) + '</b><div style="font-size:12.5px;color:#6b7a89">' + esc(s.cls) + ' · السابقة: <b style="color:#b03a2e">' + pv + '</b> · ' + esc(s.status) + '</div></div>' +
+        '<button class="b wa" data-wa="g" data-a="' + s.acc + '" style="padding:6px 10px;background:' + (sg ? '#e8f6ee;color:#1e8449' : '#25a35a;color:#fff') + '"' + (waNum(s.gphone) ? '' : ' disabled') + '>' + (sg ? '✓ ' : '') + 'ولي الأمر</button>' +
+        '<button class="b wa" data-wa="s" data-a="' + s.acc + '" style="padding:6px 10px;background:' + (ss ? '#e8f6ee;color:#1e8449' : '#fff;color:#1e8449;border:1px solid #25a35a') + '"' + (waNum(s.phone) ? '' : ' disabled') + '>' + (ss ? '✓ ' : '') + 'الطالب</button></div>';
+    }).join('') + '</div>';
   var h = chips() +
     '<div class="card"><h3>الفرصة الثانية</h3><p style="margin:0 0 10px;color:#6b7a89;font-size:14px">يُفتح الاختبار للطلاب المحددين وحدهم في الوقت الذي تختاره، وتُعتمد لكل طالب <b>الدرجة الأعلى</b> من محاولتيه. ويأتي كل طالب <b>نموذج جديد</b> يختلف عن نموذجه السابق في ترتيب الأسئلة والخيارات والأرقام.</p>' +
     '<div class="row" style="align-items:center;gap:8px"><label style="margin:0">حدّد تلقائيًا من درجتهم أقل من</label><input type="number" id="rtMax" min="1" max="20" value="' + T.rtMax + '" style="width:80px"><span>من ٢٠</span></div>' +
@@ -244,6 +285,17 @@ function vRetake() {
     '<div class="rtbar"><button class="b" id="rtGo" style="width:100%"' + (n ? '' : ' disabled') + '>افتح الفرصة الثانية لـ ' + ar(n) + ' ' + (n > 2 && n < 11 ? 'طلاب' : 'طالبًا') + '</button><div class="msg" id="rtMsg"></div></div></div>';
   h = h.replace('<!--AGAIN-->', againH);
   frame(h); bindChips();
+  [].forEach.call(root.querySelectorAll('button.wa'), function (b) { b.onclick = function () {
+    var st = T.data.students.filter(function (x) { return x.acc === b.getAttribute('data-a'); })[0], who = b.getAttribute('data-wa');
+    var num = waNum(who === 'g' ? st.gphone : st.phone); if (!num) return;
+    window.open('https://wa.me/' + num + '?text=' + encodeURIComponent(retakeMsg(st, who)), '_blank');
+    try { localStorage.setItem('mihak_wa_' + st.acc + '_' + who, String(Date.now())); } catch (e) {}
+    setTimeout(vRetake, 400);
+  }; });
+  var rp = root.querySelector('#rtPdf'); if (rp) rp.onclick = function () {
+    var b = this, t = b.textContent; b.disabled = true; b.textContent = 'جارٍ الإعداد…';
+    Promise.resolve().then(function () { return retakePDF(again); }).catch(function (e) { alert(e.message || 'تعذّر إعداد الملف'); }).then(function () { b.disabled = false; b.textContent = t; });
+  };
   root.querySelector('#rtMax').onchange = function () { var v = +this.value; if (v >= 1 && v <= 20) { T.rtMax = v; T.rtSel = null; vRetake(); } };
   root.querySelector('#rtFrom').onchange = function () { T.rtFrom = fromLocal(this.value); };
   root.querySelector('#rtTo').onchange = function () { T.rtTo = fromLocal(this.value); };
@@ -469,6 +521,8 @@ function guestMsg(g) {
 function waNum(p) {
   p = String(p || '').replace(/[٠-٩]/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'.indexOf(d); }).replace(/\D/g, '');
   if (p.indexOf('00') === 0) p = p.slice(2);
+  if (/^966966/.test(p)) p = p.slice(3);
+  if (/^9660\d/.test(p)) p = '966' + p.slice(4);
   if (/^05\d{8}$/.test(p)) p = '966' + p.slice(1);
   else if (/^5\d{8}$/.test(p)) p = '966' + p;
   return p.length >= 9 ? p : '';
