@@ -334,7 +334,8 @@ function vRetake() {
   var again = list().filter(function (s) { return s.retake > 0 && s.ownTo && s.status !== 'أُرسل'; });
   if (again.length) againH = '<div class="card"><div class="row" style="justify-content:space-between;align-items:center;gap:8px"><h3 style="color:#0f5c5a;margin:0">✓ في فرصتهم الثانية الآن (' + ar(again.length) + ')</h3><button class="b r" id="rtPdf" style="padding:7px 14px">كشف التواصل — PDF</button></div>' +
     (function () { var to = again[0] && again[0].ownTo, left = to ? Math.floor((to - Date.now()) / 60000) : 9999, dur = +T.data.settings.durationMin || 0;
-      return to && left < dur ? '<div style="margin:8px 0;padding:10px 12px;border-radius:12px;background:#fbeceb;color:#b03a2e;font-size:13.5px;font-weight:600">تنبيه: الباقي على إغلاق الفرصة الثانية ' + minAr(Math.max(0, left)) + '، وهو أقل من مدة الاختبار (' + minAr(dur) + '). من يبدأ الآن سيُقطع وقته عند الإغلاق؛ مدّد الموعد بإعادة فتح الفرصة بوقت أطول.</div>' : ''; })() +
+      var info = to ? '<div style="margin:8px 0;padding:9px 12px;border-radius:12px;background:#eef6f5;color:#0f5a55;font-size:13.5px;font-weight:600">موعدهم الحالي: يُغلق ' + esc(niceTime(to)) + ' — الباقي ' + (left >= 60 ? ar(Math.floor(left / 60)) + ' س ' + ar(left % 60) + ' د' : minAr(Math.max(0, left))) + '، ومدة الاختبار ' + minAr(dur) + '</div>' : '';
+      return info + (to && left < dur ? '<div style="margin:8px 0;padding:10px 12px;border-radius:12px;background:#fbeceb;color:#b03a2e;font-size:13.5px;font-weight:600">تنبيه: الباقي على إغلاق الفرصة الثانية ' + minAr(Math.max(0, left)) + '، وهو أقل من مدة الاختبار (' + minAr(dur) + '). من يبدأ الآن سيُقطع وقته عند الإغلاق؛ مدّد الموعد بإعادة فتح الفرصة بوقت أطول.</div>' : ''); })() +
     (T.alerts && T.alerts.length ? '<div style="margin:8px 0;padding:10px 12px;border-radius:12px;background:#f4f8f8;font-size:13px;max-height:150px;overflow:auto"><b style="font-size:13.5px">آخر التنبيهات</b>' + T.alerts.slice(0, 12).map(function (x) { return '<div style="margin-top:4px;color:' + x.c + '">' + ar(hm(x.t)) + ' — ' + esc(x.text) + '</div>'; }).join('') + '</div>' : '') +
     '<p style="margin:6px 0 8px;font-size:12.5px;color:#6b7a89">اضغط «ولي الأمر» أو «الطالب» لفتح واتساب برسالة قصيرة فيها رابط كبسولة خاصة به: رسالتك كاملة باسمه ودرجته وموعده، وزر الدخول للاختبار. تظهر علامة ✓ على ما أرسلته.</p>' +
     again.map(function (s) {
@@ -384,6 +385,8 @@ function vRetake() {
     var btn = this, accs = sent.filter(function (s) { return T.rtSel[s.acc]; }).map(function (s) { return s.acc; });
     var f = T.rtFrom, t = T.rtTo, m = root.querySelector('#rtMsg');
     if (!f || !t || t <= f) { m.innerHTML = '<span class="er">حدّد وقتًا صحيحًا للبداية والنهاية</span>'; return; }
+    var durM = +T.data.settings.durationMin || 0, span = Math.floor((t - Math.max(f, Date.now())) / 60000);
+    if (span < durM && !confirm('تنبيه: المدة بين الفتح والإغلاق ' + minAr(Math.max(0, span)) + ' فقط، وهي أقل من مدة الاختبار (' + minAr(durM) + ')، فسيُقطع وقت الطلاب عند الإغلاق.\n\nهل تريد المتابعة مع ذلك؟')) return;
     if (!confirm('سيُفتح الاختبار لـ ' + ar(accs.length) + ' ' + (accs.length > 2 && accs.length < 11 ? 'طلاب' : 'طالبًا') + ' من ' + fmt(f) + ' إلى ' + fmt(t) + '، وتُعتمد لكل منهم الدرجة الأعلى من المحاولتين. متابعة؟')) return;
     btn.disabled = true; btn.textContent = 'جارٍ الفتح…';
     api({ action: 'tretake', accounts: accs, from: f, to: t }).then(function (r) {
