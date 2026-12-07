@@ -226,7 +226,7 @@ function vRetake() {
   if (!T.rtFrom) { var d = new Date(); d.setSeconds(0, 0); d.setMinutes(Math.ceil(d.getMinutes() / 5) * 5); T.rtFrom = d.getTime(); T.rtTo = T.rtFrom + 3 * 3600000; }
   var again = T.data.students.filter(function (s) { return s.retake > 0 && s.ownTo && s.status !== 'أُرسل'; });
   var h = chips() +
-    '<div class="card"><h3>الفرصة الثانية</h3><p style="margin:0 0 10px;color:#6b7a89;font-size:14px">يُفتح الاختبار للطلاب المحددين وحدهم في الوقت الذي تختاره، وتُعتمد لكل طالب <b>الدرجة الأعلى</b> من محاولتيه. الأسئلة نفسها بترتيب نموذجه.</p>' +
+    '<div class="card"><h3>الفرصة الثانية</h3><p style="margin:0 0 10px;color:#6b7a89;font-size:14px">يُفتح الاختبار للطلاب المحددين وحدهم في الوقت الذي تختاره، وتُعتمد لكل طالب <b>الدرجة الأعلى</b> من محاولتيه. ويأتي كل طالب <b>نموذج جديد</b> يختلف عن نموذجه السابق في ترتيب الأسئلة والخيارات والأرقام.</p>' +
     '<div class="row" style="align-items:center;gap:8px"><label style="margin:0">حدّد تلقائيًا من درجتهم أقل من</label><input type="number" id="rtMax" min="1" max="20" value="' + T.rtMax + '" style="width:80px"><span>من ٢٠</span></div>' +
     '<div class="grid2" style="margin-top:8px"><div><label>يُفتح من</label><input type="datetime-local" id="rtFrom" value="' + toLocal(T.rtFrom) + '"></div><div><label>ويُغلق في</label><input type="datetime-local" id="rtTo" value="' + toLocal(T.rtTo) + '"></div></div></div>' +
     '<div class="card"><div class="row" style="justify-content:space-between;align-items:center"><h3 style="margin:0">الطلاب (' + ar(sent.length) + ')</h3><span><button class="b l" id="rtAll" style="padding:6px 12px">تحديد الكل</button> <button class="b l" id="rtNone" style="padding:6px 12px">إلغاء الكل</button></span></div>' +
