@@ -52,6 +52,20 @@ label{display:block;font-size:14px;color:var(--muted);margin:12px 0 4px}
 .rules li.w{color:var(--warn)}
 .foot{text-align:center;font-size:12px;color:var(--muted);padding:0 16px 18px}
 .foot a{color:var(--brand)}
+.inv .top{padding:22px 22px 18px}.inv .school{display:inline-block;font-size:13px;background:rgba(255,255,255,.14);border-radius:999px;padding:3px 12px;margin-bottom:8px}
+.inv h2{font-family:'Graphik Arabic';font-size:24px;margin:4px 0 2px}.inv .top p{margin:0;opacity:.9;font-size:14px}
+.inv .urgent{display:inline-block;background:var(--gold);color:#1d2b3a;font-family:'Graphik Arabic';font-weight:700;font-size:13px;border-radius:8px;padding:2px 10px;margin-top:10px}
+.inv .body{padding:20px 20px 8px;line-height:1.95;font-size:16px}.inv .to{font-family:'Graphik Arabic';font-weight:700;font-size:17px;color:var(--brand);margin:0 0 4px}
+.inv .greet{color:var(--muted);margin:0 0 12px;font-size:15px}
+.inv .score{display:flex;align-items:center;gap:14px;background:#fbeceb;border:1px solid #f3d3cf;border-radius:16px;padding:12px 14px;margin:14px 0}
+.inv .score b{font-family:'Graphik Arabic';font-size:34px;color:var(--warn);line-height:1}.inv .score small{display:block;color:var(--muted);font-size:13px}
+.inv .good{background:#e8f6ee;border:1px solid #cfe9da;border-radius:16px;padding:12px 14px;margin:12px 0;font-size:15px}
+.inv .rows{border:1px solid var(--line);border-radius:16px;overflow:hidden;margin:14px 0}
+.inv .rows div{display:flex;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line);font-size:15px}.inv .rows div:last-child{border-bottom:0}
+.inv .rows span{color:var(--muted);min-width:62px}.inv .rows b{font-weight:600}
+.inv .state{text-align:center;border-radius:14px;padding:10px;margin:10px 0;font-family:'Graphik Arabic';font-weight:600}
+.inv .sign{margin:16px 0 6px;text-align:left;color:var(--ink);font-size:15px;line-height:1.7}.inv .sign b{font-family:'Graphik Arabic'}
+
 .thanks .top{padding:34px 24px 30px}
 .check{width:74px;height:74px;border-radius:50%;background:rgba(255,255,255,.15);display:flex;align-items:center;justify-content:center;margin:0 auto 10px}
 .verse{font-family:'Expo Arabic';text-align:center;font-size:16px;color:var(--brand);margin:6px 0}
@@ -132,6 +146,9 @@ body.inexam #tBtn{display:none}
 <body oncontextmenu="return false">
 
 <!-- ١) الدخول -->
+<!-- ٠) كبسولة الدعوة للفرصة الثانية -->
+<section class="screen hide" id="sInvite"><div class="capsule inv" id="invBox"><div class="body" style="text-align:center;padding:40px 20px"><div class="spin"></div></div></div></section>
+
 <section class="screen" id="sLogin">
   <div class="capsule">
     <div class="top"><h1 class="logo">مِحك<span>.</span></h1><p>الاختبار الإلكتروني — الصف الثاني المتوسط</p></div>
@@ -229,7 +246,7 @@ var API='https://script.google.com/macros/s/AKfycbxkDoCB2syR1p3Ai9eWmDExLVmofuGG
 var CH=23, AR='٠١٢٣٤٥٦٧٨٩', L=['أ','ب','ج','د','هـ'];
 function ar(x){return String(x).replace(/[0-9]/g,function(d){return AR[+d];});}
 function $(id){return document.getElementById(id);}
-function show(id){['sLogin','sWelcome','exam','sThanks'].forEach(function(s){$(s).classList.toggle('hide',s!==id);});document.body.classList.toggle('inexam',id==='exam');}
+function show(id){['sInvite','sLogin','sWelcome','exam','sThanks'].forEach(function(s){$(s).classList.toggle('hide',s!==id);});document.body.classList.toggle('inexam',id==='exam');}
 function call(body,tries,n){
   tries=tries||6;n=n||0;
   var again=function(){var wait=Math.min(8000,900*Math.pow(1.8,n))+Math.random()*900;return new Promise(function(ok){setTimeout(ok,wait);}).then(function(){return call(body,tries-1,n+1);});};
@@ -246,9 +263,41 @@ function call(body,tries,n){
     .catch(function(e){ if(tries>1) return again(); throw e; });
 }
 window.MIHAK={call:call,ar:ar};
+/* ---------- كبسولة الدعوة ---------- */
+function invTime(ms){ if(!ms) return '—'; try{ return new Date(ms).toLocaleString('ar-SA-u-ca-gregory-nu-arab',{weekday:'long',day:'numeric',month:'long',hour:'numeric',minute:'2-digit'}); }catch(e){ return String(new Date(ms)); } }
+function invMin(n){ n=+n||0; var m=n%100; return ar(n)+' '+((m>=3&&m<=10)?'دقائق':'دقيقة'); }
+function showInvite(k, who){
+  show('sInvite'); var box=$('invBox'); var tb=document.getElementById('tBtn'); if(tb) tb.style.display='none';
+  call({action:'invite',k:k}).then(function(r){
+    if(!r||!r.ok){ box.innerHTML='<div class="top"><h1 class="logo">مِحك<span>.</span></h1></div><div class="body" style="text-align:center"><p>'+esc((r&&r.err)||'تعذّر فتح الرابط')+'</p><button class="btn" id="invGo">صفحة الدخول</button></div>'; $('invGo').onclick=function(){show('sLogin');}; return; }
+    var g=(r.guardian||'').replace(/\s*-\s*$/,'').trim()||'ولي أمر الطالب', pv=r.prev&&r.prev.s20!==null&&r.prev.s20!==undefined?ar(r.prev.s20):'—';
+    var now=r.now||Date.now(), st, stCls;
+    if(r.status==='أُرسل'&&r.retake){ st='تم أداء الفرصة الثانية بحمد الله، واعتُمدت الدرجة الأعلى'; stCls='background:#e8f6ee;color:#1e8449'; }
+    else if(r.from&&now<r.from){ st='يُفتح الاختبار '+invTime(r.from); stCls='background:#fff4e0;color:#8a5a00'; }
+    else if(r.to&&now>r.to&&r.status!=='جارٍ'){ st='انتهى موعد الفرصة الثانية'; stCls='background:#fbeceb;color:#b03a2e'; }
+    else { st='الاختبار متاح الآن'; stCls='background:#e8f6ee;color:#1e8449'; }
+    var isG=who==='g';
+    box.innerHTML='<div class="top"><span class="school">متوسطة بدر الكبرى</span><h2>فرصة ثانية — اختبار تحسين</h2><p>اختبار الفترة الثانية · الرياضيات · '+esc(r.cls)+'</p><span class="urgent">عاجل</span></div>'+
+      '<div class="body">'+
+      (isG?'<p class="to">المكرم/ '+esc(g)+' حفظه الله</p>':'<p class="to">عزيزي الطالب/ '+esc(r.name)+' وفقك الله</p>')+
+      '<p class="greet">السلام عليكم ورحمة الله وبركاته، أسعد الله أوقاتكم بكل خير</p>'+
+      '<div class="score"><b>'+pv+'</b><div><strong style="font-family:Graphik Arabic">من ٢٠</strong><small>'+(isG?'درجة ابنكم':'درجتك')+' في اختبار الفترة الثانية لمادة الرياضيات</small></div></div>'+
+      '<div class="good">'+(isG?'وحرصًا على مصلحته أُتيحت له بإذن الله <b>فرصة ثانية</b> بنموذج جديد، وتُعتمد له <b>الدرجة الأعلى</b> من المحاولتين، فلا يخسر شيئًا.':'أُتيحت لك بإذن الله <b>فرصة ثانية</b> بنموذج جديد، وتُعتمد لك <b>الدرجة الأعلى</b> من المحاولتين، فلا تخسر شيئًا.')+'</div>'+
+      '<div class="rows"><div><span>يُفتح</span><b>'+invTime(r.from)+'</b></div><div><span>يُغلق</span><b>'+invTime(r.to)+'</b></div><div><span>المدة</span><b>'+invMin(r.durationMin)+' من لحظة البدء</b></div>'+
+      '<div><span>الدخول</span><b>'+(isG?'حسابه':'حسابك')+' في منصة مدرستي <span dir="ltr" style="color:var(--brand);min-width:0">'+esc(r.acc)+'</span>، والرمز آخر ٤ أرقام من جوال ولي '+(isG?'الأمر':'أمرك')+' المسجل في منصة مدرستي</b></div></div>'+
+      '<div class="state" style="'+stCls+'">'+st+'</div>'+
+      '<button class="btn" id="invGo">'+(isG?'افتح صفحة الاختبار':'ادخل الاختبار')+'</button>'+
+      '<p style="text-align:center;color:var(--muted);font-size:14px;margin:12px 0 0">'+(isG?'نأمل حثّه على المراجعة والدخول في الوقت المحدد، وفقه الله وبارك فيه.':'راجع دروسك واستعن بالله، وأنت أهل للتفوق بإذن الله تعالى.')+'</p>'+
+      '<div class="sign">معلم المادة/ <b>محمد آل سحمان</b><br>متوسطة بدر الكبرى</div></div>';
+    $('invGo').onclick=function(){ try{history.replaceState(null,'',location.pathname);}catch(e){} var tb2=document.getElementById('tBtn'); if(tb2) tb2.style.display=''; $('acc').value=r.acc; show('sLogin'); setTimeout(function(){$('pin').focus();},200); };
+  }).catch(function(){ box.innerHTML='<div class="body" style="text-align:center"><p>تعذّر الاتصال، أعد تحميل الصفحة.</p></div>'; });
+}
+function esc(x){return String(x==null?'':x).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+setTimeout(function(){ try{ var q=new URLSearchParams(location.search), k=q.get('k'); if(k&&!(window.S&&S.token)) showInvite(k, q.get('w')==='g'?'g':'s'); }catch(e){} },0);
+
 $('tBtn').onclick=function(){
   if(window.MIHAK_T) return window.MIHAK_T.open();
-  var sc=document.createElement('script');sc.src='teacher.js?v=20';sc.onload=function(){window.MIHAK_T.open();};document.head.appendChild(sc);
+  var sc=document.createElement('script');sc.src='teacher.js?v=21';sc.onload=function(){window.MIHAK_T.open();};document.head.appendChild(sc);
 };
 var S={token:null,name:'',cls:'',acc:'',total:0,items:[],answers:[],pending:{},cur:0,deadline:0,skew:0,exits:0,maxExits:3,done:false,loadingFrom:{}};
 try{ var saved=JSON.parse(sessionStorage.getItem('mihak')||'null'); if(saved&&saved.token){ S.token=saved.token;S.name=saved.name;S.cls=saved.cls;S.acc=saved.acc;S.exam=saved.exam;S.guest=saved.guest;S.pin=saved.pin; } }catch(e){}

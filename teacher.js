@@ -270,7 +270,7 @@ function vRetake() {
   var againH = '';
   var again = list().filter(function (s) { return s.retake > 0 && s.ownTo && s.status !== 'أُرسل'; });
   if (again.length) againH = '<div class="card"><div class="row" style="justify-content:space-between;align-items:center;gap:8px"><h3 style="color:#0f5c5a;margin:0">✓ في فرصتهم الثانية الآن (' + ar(again.length) + ')</h3><button class="b r" id="rtPdf" style="padding:7px 14px">كشف التواصل — PDF</button></div>' +
-    '<p style="margin:6px 0 8px;font-size:12.5px;color:#6b7a89">اضغط «ولي الأمر» أو «الطالب» لفتح واتساب برسالة جاهزة فيها درجته وموعد الفرصة الثانية. تظهر علامة ✓ على ما أرسلته.</p>' +
+    '<p style="margin:6px 0 8px;font-size:12.5px;color:#6b7a89">اضغط «ولي الأمر» أو «الطالب» لفتح واتساب برسالة قصيرة فيها رابط كبسولة خاصة به: رسالتك كاملة باسمه ودرجته وموعده، وزر الدخول للاختبار. تظهر علامة ✓ على ما أرسلته.</p>' +
     again.map(function (s) {
       var pv = s.prev && s.prev.s20 !== undefined && s.prev.s20 !== null ? ar(s.prev.s20) + ' من ٢٠' : '—';
       var sg = waSent(s.acc, 'g'), ss = waSent(s.acc, 's');
@@ -288,10 +288,14 @@ function vRetake() {
     '<div class="rtbar"><button class="b" id="rtGo" style="width:100%"' + (n ? '' : ' disabled') + '>افتح الفرصة الثانية لـ ' + ar(n) + ' ' + (n > 2 && n < 11 ? 'طلاب' : 'طالبًا') + '</button><div class="msg" id="rtMsg"></div></div></div>';
   h = h.replace('<!--AGAIN-->', againH);
   frame(h); bindChips();
-  [].forEach.call(root.querySelectorAll('button.wa'), function (b) { b.onclick = function () {
+  var need = again.filter(function (x) { return !(T.inv && T.inv[x.acc]); }).map(function (x) { return x.acc; });
+  if (need.length && !T.invLoading) { T.invLoading = true; api({ action: 'tinvlinks', accounts: need }).then(function (r) { T.invLoading = false; if (r.ok) { T.inv = T.inv || {}; for (var k in r.links) T.inv[k] = r.links[k]; if (T.tab === 'retake') vRetake(); } }, function () { T.invLoading = false; }); }
+  [].forEach.call(root.querySelectorAll('button.wa'), function (b) { if (!(T.inv && T.inv[b.getAttribute('data-a')])) { b.disabled = true; b.style.opacity = .5; } b.onclick = function () {
     var st = T.data.students.filter(function (x) { return x.acc === b.getAttribute('data-a'); })[0], who = b.getAttribute('data-wa');
     var num = waNum(who === 'g' ? st.gphone : st.phone); if (!num) return;
-    window.open('https://wa.me/' + num + '?text=' + encodeURIComponent(retakeMsg(st, who)), '_blank');
+    var tok = T.inv && T.inv[st.acc]; if (!tok) return;
+    var url = 'https://mihak.binsehman.com/?w=' + who + '&k=' + encodeURIComponent(tok);
+    window.open('https://wa.me/' + num + '?text=' + encodeURIComponent('السلام عليكم ورحمة الله وبركاته\nأسعد الله أوقاتكم بكل خير\nعاجل من متوسطة بدر الكبرى\n\n' + url), '_blank');
     try { localStorage.setItem('mihak_wa_' + st.acc + '_' + who, String(Date.now())); } catch (e) {}
     setTimeout(vRetake, 400);
   }; });
