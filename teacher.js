@@ -392,7 +392,7 @@ function distChart(vals) {
 }
 function chart(id, cfg) { var el = typeof id === 'string' ? root.querySelector('#' + id) : id; return new Chart(el, cfg); }
 function vExport() {
-  var h = chips() + '<div class="card"><h3>التصدير والمشاركة</h3><p style="margin:0 0 10px;color:#6b7a89;font-size:14px">يُصدَّر الفصل المختار أعلاه. على الجوال يفتح زر المشاركة قائمة الإرسال (واتساب، البريد…)، وعلى الحاسب يُنزَّل الملف.</p>' +
+  var h = chips() + '<div class="card"><h3>التصدير والمشاركة</h3><p style="margin:0 0 10px;color:#6b7a89;font-size:14px">يُصدَّر الفصل المختار أعلاه. بعد تجهيز الملف تختار: فتحه في صفحة جديدة، أو مشاركته (واتساب، البريد…)، أو تنزيله، وتبقى في اللوحة.</p>' +
     '<div class="grid2">' +
     '<button class="b" id="e1">كشف الدرجات — PDF</button>' +
     '<button class="b" id="e2">التحليل العام بالرسوم — PDF</button>' +
@@ -557,23 +557,39 @@ function splitWords(root) {
   });
 }
 function share(blob, name, type) {
-  var file;
-  try { file = new File([blob], name, { type: type }); } catch (e) { file = null; }
-  if (file && navigator.canShare && navigator.canShare({ files: [file] }) && /Android|iPhone|iPad/i.test(navigator.userAgent)) {
-    return navigator.share({ files: [file], title: name }).catch(function () { download(blob, name); });
-  }
-  download(blob, name);
-  $('#eMsg') && ($('#eMsg').innerHTML = '<span class="ok">نُزّل الملف: ' + esc(name) + '</span>');
+  /* بعد إعداد الملف تظهر نافذة صغيرة: فتح في صفحة جديدة، أو مشاركة، أو تنزيل؛ فلا يغادر المعلم اللوحة */
+  var url = URL.createObjectURL(blob), file = null;
+  try { file = new File([blob], name, { type: type }); } catch (e) {}
+  var canShare = file && navigator.canShare && navigator.canShare({ files: [file] }) && /Android|iPhone|iPad/i.test(navigator.userAgent);
+  var isPdf = type === 'application/pdf';
+  var old = document.getElementById('tShare'); if (old) old.remove();
+  var d = document.createElement('div'); d.id = 'tShare';
+  d.style.cssText = 'position:fixed;inset:0;z-index:2147483600;background:rgba(15,30,40,.45);display:flex;align-items:flex-end;justify-content:center';
+  d.innerHTML = '<div style="background:#fff;width:100%;max-width:480px;border-radius:22px 22px 0 0;padding:18px 18px 26px;direction:rtl;font-family:Expo Arabic,sans-serif;box-shadow:0 -8px 30px rgba(0,0,0,.15)">' +
+    '<div style="display:flex;align-items:center;gap:10px;margin-bottom:14px"><div style="width:44px;height:44px;border-radius:12px;background:#e6f1f1;color:#0f5c5a;display:flex;align-items:center;justify-content:center;font-weight:700">' + (isPdf ? 'PDF' : 'XLS') + '</div>' +
+    '<div style="flex:1"><b style="font-family:Graphik Arabic;font-size:16px;color:#1d2b3a">الملف جاهز</b><div style="font-size:13px;color:#6b7a89">' + esc(name) + '</div></div>' +
+    '<button id="shX" style="border:0;background:#f1f4f6;border-radius:50%;width:34px;height:34px;font-size:18px;cursor:pointer">✕</button></div>' +
+    (isPdf ? '<a id="shOpen" href="' + url + '" target="_blank" rel="noopener" style="display:block;text-align:center;background:#0f5c5a;color:#fff;text-decoration:none;border-radius:14px;padding:13px;font-weight:700;margin-bottom:8px">فتح في صفحة جديدة</a>' : '') +
+    (canShare ? '<button id="shShare" style="display:block;width:100%;border:0;background:#25a35a;color:#fff;border-radius:14px;padding:13px;font-weight:700;font-family:inherit;font-size:15px;margin-bottom:8px;cursor:pointer">مشاركة (واتساب، البريد…)</button>' : '') +
+    '<button id="shDl" style="display:block;width:100%;border:1px solid #d5dde4;background:#fff;color:#1d2b3a;border-radius:14px;padding:12px;font-family:inherit;font-size:15px;cursor:pointer">تنزيل الملف</button></div>';
+  document.body.appendChild(d);
+  var close = function () { d.remove(); setTimeout(function () { URL.revokeObjectURL(url); }, 60000); };
+  d.onclick = function (e) { if (e.target === d) close(); };
+  d.querySelector('#shX').onclick = close;
+  var so = d.querySelector('#shOpen'); if (so) so.onclick = function () { setTimeout(close, 300); };
+  var ss = d.querySelector('#shShare'); if (ss) ss.onclick = function () { navigator.share({ files: [file], title: name }).then(close, function () {}); };
+  d.querySelector('#shDl').onclick = function () { download(blob, name); close(); };
+  $('#eMsg') && ($('#eMsg').innerHTML = '<span class="ok">جُهّز الملف: ' + esc(name) + '</span>');
 }
 function download(blob, name) { var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 4000); }
-function fileTag() { return (T.cls === 'الكل' ? 'all' : T.cls.replace(/\s+/g, '-')); }
+function fileTag() { return (T.cls === 'الكل' ? 'جميع الفصول' : T.cls); }
 function gradesPDF() {
   var arr = sorted(list()), st = stats(arr);
   var h = header('كشف الدرجات') + '<div class="kp avoid"><div><b>' + ar(arr.length) + '</b>طالبًا</div><div><b>' + ar(st.done) + '</b>أرسلوا</div><div><b>' + ar(st.mean) + '</b>المتوسط من ٢٠</div><div><b>' + ar(st.pass) + '٪</b>نسبة النجاح</div></div>' +
     '<h2>الدرجات</h2><table><thead><tr><th>م</th><th>اسم الطالب</th><th>الفصل</th><th>الحالة</th><th>من ٦٨</th><th>من ٢٠</th></tr></thead><tbody>' +
     arr.map(function (s, i) { return '<tr><td>' + ar(i + 1) + '</td><td class="nm">' + esc(s.name) + '</td><td>' + esc(s.cls) + '</td><td>' + (s.status === 'أُرسل' ? 'أدّى' : s.status === 'جارٍ' ? 'جارٍ' : '<b style="color:#c0392b">لم يختبر</b>') + '</td><td>' + (s.score === null ? '—' : ar(s.score)) + '</td><td><b>' + (s.s20 === null ? '—' : ar(s.s20)) + '</b></td></tr>'; }).join('') +
     '</tbody></table><p style="font-size:11px;color:#6b7a89">الدرجة من ٢٠ = الدرجة من ٦٨ × ٢٠ ÷ ٦٨ مع جبر الكسر إلى العدد الأعلى.</p>' + footer();
-  return makePDF(h, 'mihak-grades-' + fileTag() + '.pdf');
+  return makePDF(h, 'كشف الدرجات - ' + fileTag() + '.pdf');
 }
 function absentPDF() {
   var all = list(), arr = sorted(all.filter(function (s) { return s.status === 'لم يبدأ'; }));
@@ -587,7 +603,7 @@ function absentPDF() {
       g.map(function (s, i) { return '<tr><td>' + ar(i + 1) + '</td><td class="nm">' + esc(s.name) + '</td><td data-keep dir="ltr">' + esc(s.acc.split('@')[0]) + '</td><td></td></tr>'; }).join('') + '</tbody></table>';
   });
   h += '<p style="font-size:11px;color:#6b7a89">يشمل الكشف من لم يسجّل الدخول ولم يبدأ الاختبار حتى وقت إصداره.</p>' + footer();
-  return makePDF(h, 'mihak-absent-' + fileTag() + '.pdf');
+  return makePDF(h, 'لم يدخلوا الاختبار - ' + fileTag() + '.pdf');
 }
 function chartImg(cfg, w, hgt) {
   var c = document.createElement('canvas'); c.width = w; c.height = hgt; c.style.width = w + 'px'; c.style.height = hgt + 'px';
@@ -611,7 +627,7 @@ function analysisPDF() {
       '<div class="avoid"><h2>نسبة الإجابة الصحيحة لكل سؤال</h2>' + chartImg({ type: 'bar', data: { labels: items.map(function (x) { return ar(x.id); }), datasets: [{ data: items.map(function (x) { return x.pct; }), backgroundColor: items.map(function (x) { return x.pct >= 50 ? BRAND : RED; }) }] }, options: base(100) }, 700, 250) + '</div>' +
       '<div class="avoid"><h2>أصعب عشرة أسئلة</h2><table><thead><tr><th>السؤال</th><th>الوحدة</th><th>نسبة الإجابة الصحيحة</th><th>تركوه</th></tr></thead><tbody>' + hard.map(function (x) { return '<tr><td>س' + ar(x.id) + '</td><td>' + esc(x.unit) + '</td><td>' + ar(x.pct) + '٪</td><td>' + ar(x.blank) + '</td></tr>'; }).join('') + '</tbody></table>' +
       '<p style="font-size:11px;color:#6b7a89">أرقام الأسئلة حسب ترتيبها في النموذج الأصلي؛ إذ يختلف ترتيبها في نموذج كل طالب.</p></div>' + footer();
-    return makePDF(h, 'mihak-analysis-' + fileTag() + '.pdf');
+    return makePDF(h, 'تحليل النتائج - ' + fileTag() + '.pdf');
   });
 }
 function studentBlock(s) {
@@ -627,12 +643,12 @@ function studentBlock(s) {
 function studentPDF(s) {
   if (!s.result) return;
   var h = header('تقرير الطالب: ' + esc(s.name)) + studentBlock(s) + footer();
-  return makePDF(h, 'mihak-' + s.acc.split('@')[0] + '.pdf');
+  return makePDF(h, 'تقرير ' + s.name + '.pdf');
 }
 function allStudentsPDF() {
   var arr = sorted(list()).filter(function (s) { return s.result; }); if (!arr.length) throw new Error('لا توجد نتائج بعد');
   var parts = arr.map(function (s) { return header('تقرير الطالب: ' + esc(s.name)) + studentBlock(s) + footer(); });
-  return makePDF(parts, 'mihak-students-' + fileTag() + '.pdf');
+  return makePDF(parts, 'تقارير الطلاب - ' + fileTag() + '.pdf');
 }
 function excel() {
   return lib('xlsx').then(function () {
@@ -652,7 +668,7 @@ function excel() {
     XLSX.utils.book_append_sheet(wb, ws3, 'تحليل الأسئلة');
     wb.Workbook = { Views: [{ RTL: true }] };
     var out = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
-    return share(new Blob([out], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), 'mihak-' + fileTag() + '.xlsx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    return share(new Blob([out], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), 'درجات وتحليل - ' + fileTag() + '.xlsx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
   });
 }
 
