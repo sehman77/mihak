@@ -226,6 +226,12 @@ function bindScoreMap() {
 
 /* ---------- الفرصة الثانية ---------- */
 
+function invPack(s) {
+  var p = s.prev && s.prev.s20 != null ? s.prev.s20 : (s.s20 != null ? s.s20 : '');
+  var a = [s.name, s.cls, s.guardian || '', p, s.ownFrom || s.from || (T.data.settings && T.data.settings.from) || 0, s.ownTo || s.to || (T.data.settings && T.data.settings.to) || 0, (T.data.settings && T.data.settings.durationMin) || 0, String(s.acc).split('@')[0]];
+  var b = new TextEncoder().encode(JSON.stringify(a)), bin = ''; for (var i = 0; i < b.length; i++) bin += String.fromCharCode(b[i]);
+  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
 function waSent(acc, who) { try { return !!localStorage.getItem('mihak_wa_' + acc + '_' + who); } catch (e) { return false; } }
 function localNum(p) { var n = waNum(p); return n && n.indexOf('966') === 0 ? '0' + n.slice(3) : (n || '—'); }
 function niceTime(ms) {
@@ -243,7 +249,7 @@ function retakeMsg(s, who) {
     'وحرصًا على مصلحته أُتيحت له بإذن الله فرصة ثانية (اختبار تحسين) بنموذج جديد، وتُعتمد له الدرجة الأعلى من المحاولتين، فلا يخسر شيئًا.' +
     info + '\n• الدخول: حسابه في منصة مدرستي، والرمز آخر ٤ أرقام من جوال ولي الأمر المسجل في منصة مدرستي.\n\n' +
     'نأمل حثّه على المراجعة والدخول في الوقت المحدد.\nوفقه الله وبارك فيه.' + sign;
-  return 'عزيزي الطالب/ ' + s.name + ' وفقك الله\nالسلام عليكم ورحمة الله وبركاته\nأسعد الله أوقاتكم بكل خير\n\n' +
+  return 'ابني الطالب/ ' + s.name + ' وفقك الله\nالسلام عليكم ورحمة الله وبركاته\nأسعد الله أوقاتكم بكل خير\n\n' +
     'حصلت في اختبار الفترة الثانية لمادة الرياضيات على (' + pv + ' من ٢٠)، وقد أُتيحت لك بإذن الله فرصة ثانية (اختبار تحسين) بنموذج جديد، وتُعتمد لك الدرجة الأعلى من المحاولتين، فلا تخسر شيئًا.' +
     info + '\n• الدخول: حسابك في منصة مدرستي، والرمز آخر ٤ أرقام من جوال ولي أمرك المسجل في منصة مدرستي.\n\n' +
     'راجع دروسك واستعن بالله، وأنت أهل للتفوق بإذن الله تعالى.' + sign;
@@ -294,7 +300,7 @@ function vRetake() {
     var st = T.data.students.filter(function (x) { return x.acc === b.getAttribute('data-a'); })[0], who = b.getAttribute('data-wa');
     var num = waNum(who === 'g' ? st.gphone : st.phone); if (!num) return;
     var tok = T.inv && T.inv[st.acc]; if (!tok) return;
-    var url = 'https://mihak.binsehman.com/?w=' + who + '&k=' + encodeURIComponent(tok);
+    var url = 'https://mihak.binsehman.com/?w=' + who + '&k=' + encodeURIComponent(tok) + '#d=' + invPack(st);
     window.open('https://wa.me/' + num + '?text=' + encodeURIComponent('السلام عليكم ورحمة الله وبركاته\nأسعد الله أوقاتكم بكل خير\nعاجل من متوسطة بدر الكبرى\n\n' + url), '_blank');
     try { localStorage.setItem('mihak_wa_' + st.acc + '_' + who, String(Date.now())); } catch (e) {}
     setTimeout(vRetake, 400);
