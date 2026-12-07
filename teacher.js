@@ -274,7 +274,7 @@ function retakePDF(arr) {
     arr.map(function (s, i) {
       var pv = s.prev && s.prev.s20 !== undefined && s.prev.s20 !== null ? ar(s.prev.s20) : '—';
       return '<tr><td>' + ar(i + 1) + '</td><td class="nm">' + esc(s.name) + '</td><td>' + esc(s.cls.replace('الثاني ', '')) + '</td><td><b style="color:#b03a2e">' + pv + '</b></td><td class="nm" style="font-size:11px">' + esc((s.guardian || '').replace(/\s*-\s*$/, '')) + '</td>' +
-        (contactsOf(s).some(function (c) { return c.shared; }) ? '<td colspan="2" data-keep><span dir="ltr">' + esc(localNum(s.gphone)) + '</span><br><small style="color:#6b7a89">رقم مشترك لولي الأمر والطالب</small></td>' : '<td data-keep dir="ltr">' + esc(localNum(s.gphone)) + '</td><td data-keep dir="ltr">' + esc(localNum(s.phone)) + '</td>') + '<td>' + (waSent(s.acc, 'g') || waSent(s.acc, 's') ? '✓' : '☐') + '</td></tr>';
+        (contactsOf(s).some(function (c) { return c.shared; }) ? '<td colspan="2" data-keep><span dir="ltr">' + esc(localNum(s.gphone)) + '</span></td>' : '<td data-keep dir="ltr">' + esc(localNum(s.gphone)) + '</td><td data-keep dir="ltr">' + esc(localNum(s.phone)) + '</td>') + '<td>' + (waSent(s.acc, 'g') || waSent(s.acc, 's') ? '✓' : '☐') + '</td></tr>';
     }).join('') + '</tbody></table>' + footer();
   return makePDF(h, 'طلاب الفرصة الثانية - ' + fileTag() + '.pdf');
 }
@@ -294,7 +294,7 @@ function vRetake() {
       return '<div style="display:flex;align-items:center;gap:8px;padding:8px 2px;border-bottom:1px solid #eef1f4;flex-wrap:wrap"><div style="flex:1;min-width:170px"><b style="font-size:14.5px">' + esc(s.name) + '</b><div style="font-size:12.5px;color:#6b7a89">' + esc(s.cls) + ' · السابقة: <b style="color:#b03a2e">' + pv + '</b> · ' + esc(s.status) + '</div></div>' +
         (function () { var cs = contactsOf(s); if (!cs.length) return '<span style="font-size:12.5px;color:#b03a2e">لا يوجد رقم جوال</span>';
           return cs.map(function (c) { var done = c.who === 'g' ? sg : ss, main = c.who === 'g';
-            return '<button class="b wa" data-wa="' + c.who + '" data-a="' + s.acc + '" style="padding:6px 10px;background:' + (done ? '#e8f6ee;color:#1e8449' : main ? '#25a35a;color:#fff' : '#fff;color:#1e8449;border:1px solid #25a35a') + '"' + (c.shared ? ' title="جوال الطالب هو جوال ولي الأمر نفسه، فتكفي رسالة واحدة"' : '') + '>' + (done ? '✓ ' : '') + c.label + (c.shared ? ' <small style="opacity:.8">(رقم مشترك)</small>' : '') + '</button>'; }).join(''); })() + '</div>';
+            return '<button class="b wa" data-wa="' + c.who + '" data-a="' + s.acc + '" style="padding:6px 10px;background:' + (done ? '#e8f6ee;color:#1e8449' : main ? '#25a35a;color:#fff' : '#fff;color:#1e8449;border:1px solid #25a35a') + '"' + (c.shared ? ' title="جوال الطالب هو جوال ولي الأمر نفسه، فتكفي رسالة واحدة"' : '') + '>' + (done ? '✓ ' : '') + c.label + '</button>'; }).join(''); })() + '</div>';
     }).join('') + '</div>';
   var h = chips() +
     '<div class="card"><h3>الفرصة الثانية</h3><p style="margin:0 0 10px;color:#6b7a89;font-size:14px">يُفتح الاختبار للطلاب المحددين وحدهم في الوقت الذي تختاره، وتُعتمد لكل طالب <b>الدرجة الأعلى</b> من محاولتيه. ويأتي كل طالب <b>نموذج جديد</b> يختلف عن نموذجه السابق في ترتيب الأسئلة والخيارات والأرقام.</p>' +
