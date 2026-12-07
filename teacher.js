@@ -140,17 +140,55 @@ function api(body) {
     return r;
   });
 }
+function normalize_(r) {
+  r.students.forEach(function (s) { s.inRetake = false;
+    if (s.retake > 0 && s.status !== 'أُرسل' && s.prev && s.prev.score !== null && s.prev.score !== undefined && +s.prev.score >= 0) {
+      s.inRetake = true; s.score = +s.prev.score; s.s20 = s.prev.s20 === null || s.prev.s20 === undefined ? null : +s.prev.s20; } });
+}
 function loadData() {
   if (!T.data) root.innerHTML = '<div class="loading" style="padding-top:30vh"><div class="spin"></div>جارٍ تحميل البيانات…</div>';
   return api({ action: 'tdata' }).then(function (r) {
     if (!r.ok) { loginView(r.err); return; }
-    r.students.forEach(function (s) { s.inRetake = false;
-      if (s.retake > 0 && s.status !== 'أُرسل' && s.prev && s.prev.score !== null && s.prev.score !== undefined && +s.prev.score >= 0) {
-        s.inRetake = true; s.score = +s.prev.score; s.s20 = s.prev.s20 === null || s.prev.s20 === undefined ? null : +s.prev.s20; } });
+    normalize_(r); startWatch();
+    if (T.data) diffAlerts(T.data.students, r.students);
     T.data = r; T.bankUnit = {}; r.bank.forEach(function (b) { T.bankUnit[b.id] = b.unit; });
     T.units = []; r.bank.slice().sort(function (a, b) { return a.id - b.id; }).forEach(function (b) { if (T.units.indexOf(b.unit) < 0) T.units.push(b.unit); });
     render();
   }).catch(function (e) { if (e.message !== 'session') loginView('تعذّر الاتصال'); });
+}
+
+/* ---------- تنبيهات الفرصة الثانية ---------- */
+var WHO_AR = { g: 'ولي الأمر', s: 'الطالب', b: 'ولي الأمر والطالب' };
+function hm(ms) { try { return new Date(ms).toLocaleTimeString('ar-SA-u-nu-arab', { hour: 'numeric', minute: '2-digit' }); } catch (e) { return ''; } }
+function diffAlerts(oldA, newA) {
+  var o = {}; oldA.forEach(function (x) { o[x.acc] = x; });
+  newA.forEach(function (n) {
+    var p = o[n.acc]; if (!p || !(n.retake > 0)) return;
+    var po = p.opened || {}, no = n.opened || {};
+    ['b', 'g', 's'].forEach(function (w) { if (no[w] && !po[w]) pushAlert('فتح ' + WHO_AR[w] + ' كبسولة ' + n.name, '#2471a3'); });
+    if (p.status !== n.status) {
+      if (n.status === 'جارٍ') pushAlert(n.name + ' بدأ اختبار الفرصة الثانية', '#8a5a00');
+      else if (n.status === 'أُرسل') pushAlert(n.name + ' أرسل اختباره — الدرجة المعتمدة ' + ar(n.s20) + ' من ٢٠', '#1e8449');
+    }
+  });
+}
+function pushAlert(text, color) {
+  T.alerts = T.alerts || []; T.alerts.unshift({ t: Date.now(), text: text, c: color || '#0f5a55' }); T.alerts = T.alerts.slice(0, 40);
+  var box = document.getElementById('mkToasts'); if (!box) { box = document.createElement('div'); box.id = 'mkToasts'; box.style.cssText = 'position:fixed;bottom:16px;left:16px;right:16px;z-index:99999;display:flex;flex-direction:column;gap:8px;align-items:center;pointer-events:none'; document.body.appendChild(box); }
+  var el = document.createElement('div'); el.style.cssText = 'max-width:460px;width:100%;background:#fff;border-right:6px solid ' + (color || '#0f5a55') + ';box-shadow:0 8px 24px rgba(0,0,0,.18);border-radius:14px;padding:12px 14px;font:600 15px "Graphik Arabic",system-ui;color:#1d2b3a;direction:rtl;pointer-events:auto';
+  el.textContent = text; box.appendChild(el); setTimeout(function () { el.remove(); }, 9000);
+  try { var A = window.AudioContext || window.webkitAudioContext; if (A) { var c = T.ac || (T.ac = new A()), o = c.createOscillator(), g = c.createGain(); o.frequency.value = 880; g.gain.setValueAtTime(.15, c.currentTime); g.gain.exponentialRampToValueAtTime(.001, c.currentTime + .5); o.connect(g); g.connect(c.destination); o.start(); o.stop(c.currentTime + .5); } } catch (e) {}
+  try { if (window.Notification && Notification.permission === 'granted' && document.hidden) new Notification('مِحك', { body: text }); } catch (e) {}
+}
+function startWatch() {
+  if (T.watch) return;
+  T.watch = setInterval(function () {
+    if (!T.data || !T.token || root.classList.contains('hide')) return;
+    var active = T.data.students.some(function (s) { return s.retake > 0 && s.status !== 'أُرسل'; }); if (!active) return;
+    if (T.tab === 'home') return; /* المتابعة تتحدث وحدها */
+    if (T.tab === 'retake') { loadData(); return; }
+    api({ action: 'tdata' }).then(function (r) { if (!r.ok || !T.data) return; normalize_(r); diffAlerts(T.data.students, r.students); T.data = r; }).catch(function () {});
+  }, 30000);
 }
 
 /* ---------- حسابات ---------- */
@@ -230,6 +268,14 @@ function bindScoreMap() {
 
 /* ---------- الفرصة الثانية ---------- */
 
+var ARMAP = ' اأإآءؤئبتةثجحخدذرزسشصضطظعغفقكلمنهوىيـ', ARKEY = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+function arEnc(x) { return String(x || '').trim().replace(/\s+/g, ' ').split('').map(function (ch) { var i = ARMAP.indexOf(ch); return i >= 0 ? ARKEY[i] : '.' + ('000' + ch.charCodeAt(0).toString(36)).slice(-4); }).join(''); }
+function shortLink(st, who, tok, from) {
+  var p = String(tok).split('~'), acc = p[0].replace(/^I:/, ''), cfg = T.data.settings;
+  var prev = st.prev && st.prev.s20 != null ? st.prev.s20 : (st.s20 != null ? st.s20 : '');
+  var f = [who, acc, (+p[1]).toString(36), p[2].slice(0, 10), arEnc(st.name), arEnc((st.guardian || '').replace(/\s*-\s*$/, '')), prev, Math.floor(from / 60000).toString(36), Math.floor((st.ownTo || 0) / 60000).toString(36), cfg.durationMin || 0, arEnc(st.cls.replace('الثاني ', ''))];
+  return 'https://mihak.binsehman.com/?c=' + f.join('~');
+}
 function invPack(s) {
   var p = s.prev && s.prev.s20 != null ? s.prev.s20 : (s.s20 != null ? s.s20 : '');
   var a = [s.name, s.cls, s.guardian || '', p, s.ownFrom || s.from || (T.data.settings && T.data.settings.from) || 0, s.ownTo || s.to || (T.data.settings && T.data.settings.to) || 0, (T.data.settings && T.data.settings.durationMin) || 0, String(s.acc).split('@')[0]];
@@ -287,11 +333,14 @@ function vRetake() {
   var againH = '';
   var again = list().filter(function (s) { return s.retake > 0 && s.ownTo && s.status !== 'أُرسل'; });
   if (again.length) againH = '<div class="card"><div class="row" style="justify-content:space-between;align-items:center;gap:8px"><h3 style="color:#0f5c5a;margin:0">✓ في فرصتهم الثانية الآن (' + ar(again.length) + ')</h3><button class="b r" id="rtPdf" style="padding:7px 14px">كشف التواصل — PDF</button></div>' +
+    (function () { var to = again[0] && again[0].ownTo, left = to ? Math.floor((to - Date.now()) / 60000) : 9999, dur = +T.data.settings.durationMin || 0;
+      return to && left < dur ? '<div style="margin:8px 0;padding:10px 12px;border-radius:12px;background:#fbeceb;color:#b03a2e;font-size:13.5px;font-weight:600">تنبيه: الباقي على إغلاق الفرصة الثانية ' + minAr(Math.max(0, left)) + '، وهو أقل من مدة الاختبار (' + minAr(dur) + '). من يبدأ الآن سيُقطع وقته عند الإغلاق؛ مدّد الموعد بإعادة فتح الفرصة بوقت أطول.</div>' : ''; })() +
+    (T.alerts && T.alerts.length ? '<div style="margin:8px 0;padding:10px 12px;border-radius:12px;background:#f4f8f8;font-size:13px;max-height:150px;overflow:auto"><b style="font-size:13.5px">آخر التنبيهات</b>' + T.alerts.slice(0, 12).map(function (x) { return '<div style="margin-top:4px;color:' + x.c + '">' + ar(hm(x.t)) + ' — ' + esc(x.text) + '</div>'; }).join('') + '</div>' : '') +
     '<p style="margin:6px 0 8px;font-size:12.5px;color:#6b7a89">اضغط «ولي الأمر» أو «الطالب» لفتح واتساب برسالة قصيرة فيها رابط كبسولة خاصة به: رسالتك كاملة باسمه ودرجته وموعده، وزر الدخول للاختبار. تظهر علامة ✓ على ما أرسلته.</p>' +
     again.map(function (s) {
       var pv = s.prev && s.prev.s20 !== undefined && s.prev.s20 !== null ? ar(s.prev.s20) + ' من ٢٠' : '—';
       var sg = waSent(s.acc, 'g'), ss = waSent(s.acc, 's'), sb = waSent(s.acc, 'b');
-      return '<div style="display:flex;align-items:center;gap:8px;padding:8px 2px;border-bottom:1px solid #eef1f4;flex-wrap:wrap"><div style="flex:1;min-width:170px"><b style="font-size:14.5px">' + esc(s.name) + '</b><div style="font-size:12.5px;color:#6b7a89">' + esc(s.cls) + ' · السابقة: <b style="color:#b03a2e">' + pv + '</b> · ' + esc(s.status) + '</div></div>' +
+      return '<div style="display:flex;align-items:center;gap:8px;padding:8px 2px;border-bottom:1px solid #eef1f4;flex-wrap:wrap"><div style="flex:1;min-width:170px"><b style="font-size:14.5px">' + esc(s.name) + '</b><div style="font-size:12.5px;color:#6b7a89">' + esc(s.cls) + ' · السابقة: <b style="color:#b03a2e">' + pv + '</b> · ' + (s.status === 'جارٍ' ? '<b style="color:#8a5a00">يختبر الآن</b>' : esc(s.status)) + (function () { var o = s.opened || {}, k = Object.keys(o); return k.length ? ' · <span style="color:#2471a3">فُتحت الكبسولة: ' + k.map(function (w) { return WHO_AR[w] + ' ' + hm(o[w]); }).join('، ') + '</span>' : ' · <span style="color:#9aa7b3">لم تُفتح الكبسولة بعد</span>'; })() + '</div></div>' +
         (function () { var cs = contactsOf(s); if (!cs.length) return '<span style="font-size:12.5px;color:#b03a2e">لا يوجد رقم جوال</span>';
           return cs.map(function (c) { var done = c.who === 'b' ? (sb || sg) : c.who === 'g' ? sg : ss, main = c.who !== 's';
             return '<button class="b wa" data-wa="' + c.who + '" data-a="' + s.acc + '" style="padding:6px 10px;background:' + (done ? '#e8f6ee;color:#1e8449' : main ? '#25a35a;color:#fff' : '#fff;color:#1e8449;border:1px solid #25a35a') + '"' + (c.shared ? ' title="جوال الطالب هو جوال ولي الأمر نفسه، فتكفي رسالة واحدة"' : '') + '>' + (done ? '✓ ' : '') + c.label + '</button>'; }).join(''); })() + '</div>';
@@ -312,7 +361,11 @@ function vRetake() {
     var st = T.data.students.filter(function (x) { return x.acc === b.getAttribute('data-a'); })[0], who = b.getAttribute('data-wa');
     var num = waNum(who === 's' ? st.phone : st.gphone); if (!num) return;
     var tok = T.inv && T.inv[st.acc]; if (!tok) return;
-    var url = 'https://mihak.binsehman.com/?w=' + who + '&k=' + encodeURIComponent(tok) + '#d=' + invPack(st);
+    var now = Date.now(), dur = +T.data.settings.durationMin || 0, left = st.ownTo ? Math.floor((st.ownTo - now) / 60000) : 9999;
+    if (st.ownTo && left < dur && !confirm('تنبيه: الباقي على إغلاق الفرصة الثانية ' + minAr(Math.max(0, left)) + ' فقط، وهو أقل من مدة الاختبار (' + minAr(dur) + ')، فسيُقطع وقت ' + st.name + ' عند الإغلاق.\n\nهل تريد الإرسال مع ذلك؟')) return;
+    try { if (window.Notification && Notification.permission === 'default') Notification.requestPermission(); } catch (e) {}
+    var url = shortLink(st, who, tok, Math.max(now, st.ownFrom || 0));
+    api({ action: 'tinvsent', acc: st.acc }).then(function (r) { if (r && r.ok && r.from) st.ownFrom = r.from; }).catch(function () {});
     window.open('https://wa.me/' + num + '?text=' + encodeURIComponent('السلام عليكم ورحمة الله وبركاته\nأسعد الله أوقاتكم بكل خير\nعاجل من متوسطة بدر الكبرى\n\n' + url), '_blank');
     try { localStorage.setItem('mihak_wa_' + st.acc + '_' + who, String(Date.now())); } catch (e) {}
     setTimeout(vRetake, 400);
