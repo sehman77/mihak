@@ -239,7 +239,7 @@ function invPack(s) {
 /* أرقام التواصل بعد التحقق: إن تطابق جوال الطالب وولي الأمر يُكتفى برقم واحد */
 function contactsOf(s) {
   var g = waNum(s.gphone), t = waNum(s.phone), out = [];
-  if (g && t && g === t) out.push({ who: 'g', label: 'ولي الأمر', shared: true });
+  if (g && t && g === t) out.push({ who: 'b', label: 'ولي الأمر والطالب', shared: true });
   else { if (g) out.push({ who: 'g', label: 'ولي الأمر' }); if (t) out.push({ who: 's', label: 'الطالب' }); }
   return out;
 }
@@ -274,7 +274,7 @@ function retakePDF(arr) {
     arr.map(function (s, i) {
       var pv = s.prev && s.prev.s20 !== undefined && s.prev.s20 !== null ? ar(s.prev.s20) : '—';
       return '<tr><td>' + ar(i + 1) + '</td><td class="nm">' + esc(s.name) + '</td><td>' + esc(s.cls.replace('الثاني ', '')) + '</td><td><b style="color:#b03a2e">' + pv + '</b></td><td class="nm" style="font-size:11px">' + esc((s.guardian || '').replace(/\s*-\s*$/, '')) + '</td>' +
-        (contactsOf(s).some(function (c) { return c.shared; }) ? '<td colspan="2" data-keep><span dir="ltr">' + esc(localNum(s.gphone)) + '</span></td>' : '<td data-keep dir="ltr">' + esc(localNum(s.gphone)) + '</td><td data-keep dir="ltr">' + esc(localNum(s.phone)) + '</td>') + '<td>' + (waSent(s.acc, 'g') || waSent(s.acc, 's') ? '✓' : '☐') + '</td></tr>';
+        (contactsOf(s).some(function (c) { return c.shared; }) ? '<td colspan="2" data-keep><span dir="ltr">' + esc(localNum(s.gphone)) + '</span></td>' : '<td data-keep dir="ltr">' + esc(localNum(s.gphone)) + '</td><td data-keep dir="ltr">' + esc(localNum(s.phone)) + '</td>') + '<td>' + (waSent(s.acc, 'g') || waSent(s.acc, 's') || waSent(s.acc, 'b') ? '✓' : '☐') + '</td></tr>';
     }).join('') + '</tbody></table>' + footer();
   return makePDF(h, 'طلاب الفرصة الثانية - ' + fileTag() + '.pdf');
 }
@@ -290,10 +290,10 @@ function vRetake() {
     '<p style="margin:6px 0 8px;font-size:12.5px;color:#6b7a89">اضغط «ولي الأمر» أو «الطالب» لفتح واتساب برسالة قصيرة فيها رابط كبسولة خاصة به: رسالتك كاملة باسمه ودرجته وموعده، وزر الدخول للاختبار. تظهر علامة ✓ على ما أرسلته.</p>' +
     again.map(function (s) {
       var pv = s.prev && s.prev.s20 !== undefined && s.prev.s20 !== null ? ar(s.prev.s20) + ' من ٢٠' : '—';
-      var sg = waSent(s.acc, 'g'), ss = waSent(s.acc, 's');
+      var sg = waSent(s.acc, 'g'), ss = waSent(s.acc, 's'), sb = waSent(s.acc, 'b');
       return '<div style="display:flex;align-items:center;gap:8px;padding:8px 2px;border-bottom:1px solid #eef1f4;flex-wrap:wrap"><div style="flex:1;min-width:170px"><b style="font-size:14.5px">' + esc(s.name) + '</b><div style="font-size:12.5px;color:#6b7a89">' + esc(s.cls) + ' · السابقة: <b style="color:#b03a2e">' + pv + '</b> · ' + esc(s.status) + '</div></div>' +
         (function () { var cs = contactsOf(s); if (!cs.length) return '<span style="font-size:12.5px;color:#b03a2e">لا يوجد رقم جوال</span>';
-          return cs.map(function (c) { var done = c.who === 'g' ? sg : ss, main = c.who === 'g';
+          return cs.map(function (c) { var done = c.who === 'b' ? (sb || sg) : c.who === 'g' ? sg : ss, main = c.who !== 's';
             return '<button class="b wa" data-wa="' + c.who + '" data-a="' + s.acc + '" style="padding:6px 10px;background:' + (done ? '#e8f6ee;color:#1e8449' : main ? '#25a35a;color:#fff' : '#fff;color:#1e8449;border:1px solid #25a35a') + '"' + (c.shared ? ' title="جوال الطالب هو جوال ولي الأمر نفسه، فتكفي رسالة واحدة"' : '') + '>' + (done ? '✓ ' : '') + c.label + '</button>'; }).join(''); })() + '</div>';
     }).join('') + '</div>';
   var h = chips() +
@@ -310,7 +310,7 @@ function vRetake() {
   if (need.length && !T.invLoading) { T.invLoading = true; api({ action: 'tinvlinks', accounts: need }).then(function (r) { T.invLoading = false; if (r.ok) { T.inv = T.inv || {}; for (var k in r.links) T.inv[k] = r.links[k]; if (T.tab === 'retake') vRetake(); } }, function () { T.invLoading = false; }); }
   [].forEach.call(root.querySelectorAll('button.wa'), function (b) { if (!(T.inv && T.inv[b.getAttribute('data-a')])) { b.disabled = true; b.style.opacity = .5; } b.onclick = function () {
     var st = T.data.students.filter(function (x) { return x.acc === b.getAttribute('data-a'); })[0], who = b.getAttribute('data-wa');
-    var num = waNum(who === 'g' ? st.gphone : st.phone); if (!num) return;
+    var num = waNum(who === 's' ? st.phone : st.gphone); if (!num) return;
     var tok = T.inv && T.inv[st.acc]; if (!tok) return;
     var url = 'https://mihak.binsehman.com/?w=' + who + '&k=' + encodeURIComponent(tok) + '#d=' + invPack(st);
     window.open('https://wa.me/' + num + '?text=' + encodeURIComponent('السلام عليكم ورحمة الله وبركاته\nأسعد الله أوقاتكم بكل خير\nعاجل من متوسطة بدر الكبرى\n\n' + url), '_blank');

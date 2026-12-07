@@ -276,18 +276,18 @@ function invState(r){ var now=Date.now();
 function invRender(r, who){
   var box=$('invBox');
   var g=(r.guardian||'').replace(/\s*-\s*$/,'').trim()||'ولي أمر الطالب', pv=r.prev&&r.prev.s20!==null&&r.prev.s20!==undefined&&r.prev.s20!==''?ar(r.prev.s20):'—';
-  var S2=invState(r), isG=who==='g';
+  var S2=invState(r), isB=who==='b', isG=who==='g'||isB;
   box.innerHTML='<div class="top"><span class="school">متوسطة بدر الكبرى</span><h2>فرصة ثانية — اختبار تحسين</h2><p>اختبار الفترة الثانية · الرياضيات · '+esc(r.cls)+'</p><span class="urgent">عاجل</span></div>'+
     '<div class="body">'+
-    (isG?'<p class="to">المكرم/ '+esc(g)+' حفظه الله</p>':'<p class="to">ابني الطالب/ '+esc(r.name)+' وفقك الله</p>')+
+    (isB?'<p class="to">المكرم/ '+esc(g)+' حفظه الله<br>وابنكم الطالب/ '+esc(r.name)+' وفقه الله</p>':isG?'<p class="to">المكرم/ '+esc(g)+' حفظه الله</p>':'<p class="to">ابني الطالب/ '+esc(r.name)+' وفقك الله</p>')+
     '<p class="greet">السلام عليكم ورحمة الله وبركاته، أسعد الله أوقاتكم بكل خير</p>'+
     '<div class="score"><b>'+pv+'</b><div><strong style="font-family:Graphik Arabic">من ٢٠</strong><small>'+(isG?'درجة ابنكم':'درجتك')+' في اختبار الفترة الثانية لمادة الرياضيات</small></div></div>'+
     '<div class="good">'+(isG?'وحرصًا على مصلحته أُتيحت له بإذن الله <b>فرصة ثانية</b> بنموذج جديد، وتُعتمد له <b>الدرجة الأعلى</b> من المحاولتين، فلا يخسر شيئًا.':'أُتيحت لك بإذن الله <b>فرصة ثانية</b> بنموذج جديد، وتُعتمد لك <b>الدرجة الأعلى</b> من المحاولتين، فلا تخسر شيئًا.')+'</div>'+
     '<div class="rows"><div><span>يُفتح</span><b>'+invTime(r.from)+'</b></div><div><span>يُغلق</span><b>'+invTime(r.to)+'</b></div><div><span>المدة</span><b>'+invMin(r.durationMin)+' من لحظة البدء</b></div>'+
     '<div><span>الدخول</span><b>'+(isG?'حسابه':'حسابك')+' في منصة مدرستي <span dir="ltr" style="color:var(--brand);min-width:0">'+esc(r.acc)+'</span>، والرمز آخر ٤ أرقام من جوال ولي '+(isG?'الأمر':'أمرك')+' المسجل في منصة مدرستي</b></div></div>'+
     '<div class="state" id="invSt" style="'+S2[1]+'">'+S2[0]+'</div>'+
-    '<button class="btn" id="invGo">'+(isG?'افتح صفحة الاختبار':'ادخل الاختبار')+'</button>'+
-    '<p style="text-align:center;color:var(--muted);font-size:14px;margin:12px 0 0">'+(isG?'نأمل حثّه على المراجعة والدخول في الوقت المحدد، وفقه الله وبارك فيه.':'راجع دروسك واستعن بالله، وأنت أهل للتفوق بإذن الله تعالى.')+'</p>'+
+    '<button class="btn" id="invGo">'+(isG&&!isB?'افتح صفحة الاختبار':'ادخل الاختبار')+'</button>'+
+    '<p style="text-align:center;color:var(--muted);font-size:14px;margin:12px 0 0">'+(isB?'نأمل حثّه على المراجعة والدخول في الوقت المحدد.<br>ويا ابني: راجع دروسك واستعن بالله، وأنت أهل للتفوق بإذن الله تعالى.':isG?'نأمل حثّه على المراجعة والدخول في الوقت المحدد، وفقه الله وبارك فيه.':'راجع دروسك واستعن بالله، وأنت أهل للتفوق بإذن الله تعالى.')+'</p>'+
     '<div class="sign">معلم المادة/ <b>محمد آل سحمان</b><br>متوسطة بدر الكبرى</div></div>';
   $('invGo').onclick=function(){ try{history.replaceState(null,'',location.pathname);}catch(e){} var tb2=document.getElementById('tBtn'); if(tb2) tb2.style.display=''; $('acc').value=r.acc; show('sLogin'); setTimeout(function(){$('pin').focus();},200); };
 }
@@ -304,11 +304,11 @@ function showInvite(k, who){
   }).catch(function(){ if(!drawn) box.innerHTML='<div class="body" style="text-align:center"><p>تعذّر الاتصال، أعد تحميل الصفحة.</p></div>'; });
 }
 function esc(x){return String(x==null?'':x).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
-setTimeout(function(){ try{ var q=new URLSearchParams(location.search), k=q.get('k'); if(k&&!(window.S&&S.token)) showInvite(k, q.get('w')==='g'?'g':'s'); }catch(e){} },0);
+setTimeout(function(){ try{ var q=new URLSearchParams(location.search), k=q.get('k'); if(k&&!(window.S&&S.token)) showInvite(k, q.get('w')==='g'?'g':q.get('w')==='b'?'b':'s'); }catch(e){} },0);
 
 $('tBtn').onclick=function(){
   if(window.MIHAK_T) return window.MIHAK_T.open();
-  var sc=document.createElement('script');sc.src='teacher.js?v=26';sc.onload=function(){window.MIHAK_T.open();};document.head.appendChild(sc);
+  var sc=document.createElement('script');sc.src='teacher.js?v=27';sc.onload=function(){window.MIHAK_T.open();};document.head.appendChild(sc);
 };
 var S={token:null,name:'',cls:'',acc:'',total:0,items:[],answers:[],pending:{},cur:0,deadline:0,skew:0,exits:0,maxExits:3,done:false,loadingFrom:{}};
 try{ var saved=JSON.parse(sessionStorage.getItem('mihak')||'null'); if(saved&&saved.token){ S.token=saved.token;S.name=saved.name;S.cls=saved.cls;S.acc=saved.acc;S.exam=saved.exam;S.guest=saved.guest;S.pin=saved.pin; } }catch(e){}
