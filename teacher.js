@@ -134,7 +134,8 @@ function loginView(msg) {
 
 function api(body) {
   body.token = T.token;
-  return call(body).then(function (r) {
+  /* الإجراءات الجماعية تُرسل مرة واحدة بلا إعادة تلقائية، حتى لا يُعاد تنفيذ ما نُفّذ */
+  return call(body, /^(tretake|tstudent|tguest|tsettings)$/.test(body.action) ? 1 : undefined).then(function (r) {
     if (!r.ok && /جلسة المعلم/.test(r.err || '') && body.action === 'tdata') { T.token = null; loginView('انتهت الجلسة، ادخل مرة أخرى'); throw new Error('session'); }
     return r;
   });
@@ -230,15 +231,18 @@ function vRetake() {
   if (!T.rtSel || T.rtKey !== T.rtMax + '|' + T.cls) { T.rtSel = {}; T.rtKey = T.rtMax + '|' + T.cls; sent.forEach(function (s) { if (s.s20 < T.rtMax) T.rtSel[s.acc] = 1; }); }
   var n = sent.filter(function (s) { return T.rtSel[s.acc]; }).length;
   if (!T.rtFrom) { var d = new Date(); d.setSeconds(0, 0); d.setMinutes(Math.ceil(d.getMinutes() / 5) * 5); T.rtFrom = d.getTime(); T.rtTo = T.rtFrom + 3 * 3600000; }
-  var again = T.data.students.filter(function (s) { return s.retake > 0 && s.ownTo && s.status !== 'أُرسل'; });
+  var againH = '';
+  var again = list().filter(function (s) { return s.retake > 0 && s.ownTo && s.status !== 'أُرسل'; });
+  if (again.length) againH = '<div class="card"><h3 style="color:#0f5c5a">✓ في فرصتهم الثانية الآن (' + ar(again.length) + ')</h3>' + again.map(function (s) { return '<div class="rt" style="grid-template-columns:1fr auto;cursor:default"><span>' + esc(s.name) + ' <small>' + esc(s.cls) + '</small></span><small>' + esc(s.status) + (s.ownTo ? ' · حتى ' + fmt(s.ownTo) : '') + '</small></div>'; }).join('') + '</div>';
   var h = chips() +
     '<div class="card"><h3>الفرصة الثانية</h3><p style="margin:0 0 10px;color:#6b7a89;font-size:14px">يُفتح الاختبار للطلاب المحددين وحدهم في الوقت الذي تختاره، وتُعتمد لكل طالب <b>الدرجة الأعلى</b> من محاولتيه. ويأتي كل طالب <b>نموذج جديد</b> يختلف عن نموذجه السابق في ترتيب الأسئلة والخيارات والأرقام.</p>' +
     '<div class="row" style="align-items:center;gap:8px"><label style="margin:0">حدّد تلقائيًا من درجتهم أقل من</label><input type="number" id="rtMax" min="1" max="20" value="' + T.rtMax + '" style="width:80px"><span>من ٢٠</span></div>' +
     '<div class="grid2" style="margin-top:8px"><div><label>يُفتح من</label><input type="datetime-local" id="rtFrom" value="' + toLocal(T.rtFrom) + '"></div><div><label>ويُغلق في</label><input type="datetime-local" id="rtTo" value="' + toLocal(T.rtTo) + '"></div></div></div>' +
+    '<!--AGAIN-->' +
     '<div class="card"><div class="row" style="justify-content:space-between;align-items:center"><h3 style="margin:0">الطلاب (' + ar(sent.length) + ')</h3><span><button class="b l" id="rtAll" style="padding:6px 12px">تحديد الكل</button> <button class="b l" id="rtNone" style="padding:6px 12px">إلغاء الكل</button></span></div>' +
     (sent.length ? sent.map(function (s) { var b = bandOf(+s.s20); return '<label class="rt"><input type="checkbox" data-a="' + s.acc + '"' + (T.rtSel[s.acc] ? ' checked' : '') + '><span>' + esc(s.name) + ' <small>' + esc(s.cls) + (s.retake ? ' · سبق إعادة فتحه' : '') + '</small></span><small>' + ar(s.score) + '/٦٨</small><span class="s" style="background:' + b.c + '">' + ar(s.s20) + '</span></label>'; }).join('') : '<p style="color:#6b7a89">لا يوجد طلاب أرسلوا في هذا الاختيار.</p>') +
     '<div class="rtbar"><button class="b" id="rtGo" style="width:100%"' + (n ? '' : ' disabled') + '>افتح الفرصة الثانية لـ ' + ar(n) + ' ' + (n > 2 && n < 11 ? 'طلاب' : 'طالبًا') + '</button><div class="msg" id="rtMsg"></div></div></div>';
-  if (again.length) h += '<div class="card"><h3>في فرصتهم الثانية الآن (' + ar(again.length) + ')</h3>' + again.map(function (s) { return '<div class="rt" style="grid-template-columns:1fr auto;cursor:default"><span>' + esc(s.name) + ' <small>' + esc(s.cls) + '</small></span><small>' + esc(s.status) + (s.ownTo ? ' · حتى ' + fmt(s.ownTo) : '') + '</small></div>'; }).join('') + '</div>';
+  h = h.replace('<!--AGAIN-->', againH);
   frame(h); bindChips();
   root.querySelector('#rtMax').onchange = function () { var v = +this.value; if (v >= 1 && v <= 20) { T.rtMax = v; T.rtSel = null; vRetake(); } };
   root.querySelector('#rtFrom').onchange = function () { T.rtFrom = fromLocal(this.value); };
