@@ -247,7 +247,7 @@ function call(body,tries,n){
 window.MIHAK={call:call,ar:ar};
 $('tBtn').onclick=function(){
   if(window.MIHAK_T) return window.MIHAK_T.open();
-  var sc=document.createElement('script');sc.src='teacher.js?v=10';sc.onload=function(){window.MIHAK_T.open();};document.head.appendChild(sc);
+  var sc=document.createElement('script');sc.src='teacher.js?v=11';sc.onload=function(){window.MIHAK_T.open();};document.head.appendChild(sc);
 };
 var S={token:null,name:'',cls:'',acc:'',total:0,items:[],answers:[],pending:{},cur:0,deadline:0,skew:0,exits:0,maxExits:3,done:false,loadingFrom:{}};
 try{ var saved=JSON.parse(sessionStorage.getItem('mihak')||'null'); if(saved&&saved.token){ S.token=saved.token;S.name=saved.name;S.cls=saved.cls;S.acc=saved.acc;S.exam=saved.exam;S.guest=saved.guest;S.pin=saved.pin; } }catch(e){}
@@ -266,7 +266,7 @@ function guestLogin(){
     if(!r.ok){ if(r.done&&r.guest){S.name='';return thanks(r);} $('loginMsg').textContent=r.err||'تعذّر الدخول';return;}
     S.token=r.token;S.name=r.name;S.cls=r.cls;S.acc='g:'+code;S.exam=r.exam;S.maxExits=r.exam.maxExits||3;S.guest=true;
     persist();
-    if(r.status==='جارٍ'){ try{ var pp=JSON.parse(localStorage.getItem('mihak_p_'+S.acc)||'{}'); if(pp) S.pending=pp; }catch(e){} var go=function(){startExam();}; if(Object.keys(S.pending).length){ call({action:'answer',token:S.token,answers:S.pending}).then(function(x){ if(x&&x.ok){S.pending={};backup();} },function(){}).then(go,go); } else go(); } else welcome();
+    if(r.status==='جارٍ'){ try{ var pp=JSON.parse(localStorage.getItem('mihak_p_'+S.acc)||'{}'); if(pp) S.pending=pp; }catch(e){} var go=function(){startExam();}; if(Object.keys(S.pending).length){ call({action:'answer',token:S.token,answers:S.pending}).then(function(x){ if(x&&x.ok){S.pending={};backup();} },function(){}).then(go,go); } else go(); } else { try{localStorage.removeItem('mihak_p_'+S.acc);localStorage.removeItem('mihak_all_'+S.acc);}catch(e){} S.pending={}; welcome(); }
   }).catch(function(){$('loginBtn').disabled=false;$('loginBtn').textContent='دخول';$('loginMsg').textContent='تحقق من اتصالك بالإنترنت ثم أعد المحاولة';});
 }
 $('loginForm').addEventListener('submit',function(ev){

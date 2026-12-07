@@ -63,6 +63,9 @@ css.textContent = [
 '#tp .smap .tr i{display:block;flex:1 1 14px;max-width:14px;min-width:3px;border-radius:4px}#tp .smap .cn{font-family:"Graphik Arabic";font-weight:700;font-size:16px;text-align:center;color:#1d2b3a}',
 '#tp .smap .names{margin:4px 0 10px 54px;display:flex;flex-wrap:wrap;gap:6px}#tp .smap .names span{background:#fff;border:1px solid #e3e8ee;border-radius:999px;padding:2px 10px;font-size:13.5px;cursor:pointer}',
 '#tp .smap .zero{color:#b6c0c9}',
+'#tp .rt{display:grid;grid-template-columns:28px 1fr auto auto;gap:8px;align-items:center;padding:7px 4px;border-bottom:1px solid #eef1f4;cursor:pointer}',
+'#tp .rt input{width:20px;height:20px;margin:0}#tp .rt .s{font-family:"Graphik Arabic";font-weight:700;color:#fff;border-radius:7px;min-width:34px;text-align:center;padding:1px 6px}',
+'#tp .rt small{color:#6b7a89}#tp .rtbar{position:sticky;bottom:0;background:#fff;border-top:1px solid #e3e8ee;padding:10px 0;margin-top:8px}',
 '#tp canvas{max-height:300px}',
 '.tlogin{max-width:380px;margin:12vh auto 0}',
 '#tp .qv{border:1px solid #e3e8ee;border-radius:16px;padding:12px 14px;margin-bottom:12px;background:#fff;-webkit-user-select:text;user-select:text}',
@@ -95,7 +98,7 @@ function $(s) { return root.querySelector(s); }
 function open() { root.classList.remove('hide'); document.body.style.overflow = 'hidden'; if (T.token) loadData(); else loginView(); }
 function close() { root.classList.add('hide'); document.body.style.overflow = ''; clearInterval(T.auto); }
 function frame(inner) {
-  var tabs = [['home', 'المتابعة'], ['settings', 'الإعدادات'], ['students', 'الطلاب'], ['questions', 'الأسئلة'], ['analysis', 'التحليل'], ['export', 'التصدير'], ['guests', 'الضيوف'], ['log', 'السجل']];
+  var tabs = [['home', 'المتابعة'], ['settings', 'الإعدادات'], ['students', 'الطلاب'], ['questions', 'الأسئلة'], ['analysis', 'التحليل'], ['retake', 'الفرصة الثانية'], ['export', 'التصدير'], ['guests', 'الضيوف'], ['log', 'السجل']];
   root.innerHTML = '<div class="tb"><h2 class="gh">مِحك<span>.</span> لوحة المعلم</h2><span class="sp"></span><button class="x" id="tRef">تحديث</button><button class="x" id="tOut">خروج</button><button class="x" id="tClose">إغلاق ✕</button></div>' +
     '<div class="tabs">' + tabs.map(function (t) { return '<button data-t="' + t[0] + '" class="' + (T.tab === t[0] ? 'on' : '') + '">' + t[1] + '</button>'; }).join('') + '</div><main id="tMain">' + inner + '</main>';
   [].forEach.call(root.querySelectorAll('.tabs button'), function (b) { b.onclick = function () { T.tab = b.getAttribute('data-t'); render(); }; });
@@ -171,7 +174,7 @@ function bindChips() { [].forEach.call(root.querySelectorAll('.chips button'), f
 function render() {
   T.charts.forEach(function (c) { c.destroy(); }); T.charts = [];
   clearInterval(T.auto);
-  var f = { home: vHome, settings: vSettings, students: vStudents, questions: vQuestions, analysis: vAnalysis, export: vExport, guests: vGuests, log: vLog }[T.tab];
+  var f = { home: vHome, settings: vSettings, students: vStudents, questions: vQuestions, analysis: vAnalysis, retake: vRetake, export: vExport, guests: vGuests, log: vLog }[T.tab];
   f();
 }
 
@@ -203,14 +206,52 @@ function scoreMap() {
       arr.map(function () { return '<i style="background:' + b.c + '"></i>'; }).join('') + '</span><span class="cn' + (arr.length ? '' : ' zero') + '">' + ar(arr.length) + '</span></div>';
     if (T.openScore === sc && arr.length) h += '<div class="names">' + arr.sort(function (x, y) { return x.name.localeCompare(y.name, 'ar'); }).map(function (s) { return '<span data-a="' + s.acc + '">' + esc(s.name) + ' <small style="color:#6b7a89">' + esc(s.cls.replace('الثاني ', '')) + '</small></span>'; }).join('') + '</div>';
   }
-  h += '<div class="row" style="margin-top:8px;font-size:13px;color:#6b7a89">اضغط على درجة لترى أسماء أصحابها، وعلى فئة لتصفيتها. <label style="display:inline-flex;gap:4px;align-items:center;margin:0 8px"><input type="checkbox" id="hz" style="width:auto" ' + (T.hideZero ? 'checked' : '') + '> إخفاء الدرجات الفارغة</label></div></div>';
+  h += '<button class="b r" id="smRt" style="width:100%;margin-top:10px">فرصة ثانية لأصحاب الدرجات المنخفضة ←</button>' + '<div class="row" style="margin-top:8px;font-size:13px;color:#6b7a89">اضغط على درجة لترى أسماء أصحابها، وعلى فئة لتصفيتها. <label style="display:inline-flex;gap:4px;align-items:center;margin:0 8px"><input type="checkbox" id="hz" style="width:auto" ' + (T.hideZero ? 'checked' : '') + '> إخفاء الدرجات الفارغة</label></div></div>';
   return h;
 }
 function bindScoreMap() {
   [].forEach.call(root.querySelectorAll('.smap .band'), function (el) { el.onclick = function () { var b = +el.getAttribute('data-b'); T.band = T.band === b ? null : b; T.openScore = null; render(); }; });
   [].forEach.call(root.querySelectorAll('.smap .sr'), function (el) { el.onclick = function () { var s = +el.getAttribute('data-s'); T.openScore = T.openScore === s ? null : s; render(); }; });
   [].forEach.call(root.querySelectorAll('.smap .names span'), function (el) { el.onclick = function () { studentDrawer(el.getAttribute('data-a')); }; });
+  var rt = root.querySelector('#smRt'); if (rt) rt.onclick = function () { T.tab = 'retake'; render(); };
   var hz = root.querySelector('#hz'); if (hz) hz.onchange = function () { T.hideZero = hz.checked; render(); };
+}
+
+/* ---------- الفرصة الثانية ---------- */
+function vRetake() {
+  if (T.rtMax === undefined) T.rtMax = 15;
+  var sent = list().filter(function (s) { return s.status === 'أُرسل' && s.s20 !== null; }).sort(function (a, b) { return a.s20 - b.s20 || a.name.localeCompare(b.name, 'ar'); });
+  if (!T.rtSel || T.rtKey !== T.rtMax + '|' + T.cls) { T.rtSel = {}; T.rtKey = T.rtMax + '|' + T.cls; sent.forEach(function (s) { if (s.s20 < T.rtMax) T.rtSel[s.acc] = 1; }); }
+  var n = sent.filter(function (s) { return T.rtSel[s.acc]; }).length;
+  if (!T.rtFrom) { var d = new Date(); d.setSeconds(0, 0); d.setMinutes(Math.ceil(d.getMinutes() / 5) * 5); T.rtFrom = d.getTime(); T.rtTo = T.rtFrom + 3 * 3600000; }
+  var again = T.data.students.filter(function (s) { return s.retake > 0 && s.ownTo && s.status !== 'أُرسل'; });
+  var h = chips() +
+    '<div class="card"><h3>الفرصة الثانية</h3><p style="margin:0 0 10px;color:#6b7a89;font-size:14px">يُفتح الاختبار للطلاب المحددين وحدهم في الوقت الذي تختاره، وتُعتمد لكل طالب <b>الدرجة الأعلى</b> من محاولتيه. الأسئلة نفسها بترتيب نموذجه.</p>' +
+    '<div class="row" style="align-items:center;gap:8px"><label style="margin:0">حدّد تلقائيًا من درجتهم أقل من</label><input type="number" id="rtMax" min="1" max="20" value="' + T.rtMax + '" style="width:80px"><span>من ٢٠</span></div>' +
+    '<div class="grid2" style="margin-top:8px"><div><label>يُفتح من</label><input type="datetime-local" id="rtFrom" value="' + toLocal(T.rtFrom) + '"></div><div><label>ويُغلق في</label><input type="datetime-local" id="rtTo" value="' + toLocal(T.rtTo) + '"></div></div></div>' +
+    '<div class="card"><div class="row" style="justify-content:space-between;align-items:center"><h3 style="margin:0">الطلاب (' + ar(sent.length) + ')</h3><span><button class="b l" id="rtAll" style="padding:6px 12px">تحديد الكل</button> <button class="b l" id="rtNone" style="padding:6px 12px">إلغاء الكل</button></span></div>' +
+    (sent.length ? sent.map(function (s) { var b = bandOf(+s.s20); return '<label class="rt"><input type="checkbox" data-a="' + s.acc + '"' + (T.rtSel[s.acc] ? ' checked' : '') + '><span>' + esc(s.name) + ' <small>' + esc(s.cls) + (s.retake ? ' · سبق إعادة فتحه' : '') + '</small></span><small>' + ar(s.score) + '/٦٨</small><span class="s" style="background:' + b.c + '">' + ar(s.s20) + '</span></label>'; }).join('') : '<p style="color:#6b7a89">لا يوجد طلاب أرسلوا في هذا الاختيار.</p>') +
+    '<div class="rtbar"><button class="b" id="rtGo" style="width:100%"' + (n ? '' : ' disabled') + '>افتح الفرصة الثانية لـ ' + ar(n) + ' ' + (n > 2 && n < 11 ? 'طلاب' : 'طالبًا') + '</button><div class="msg" id="rtMsg"></div></div></div>';
+  if (again.length) h += '<div class="card"><h3>في فرصتهم الثانية الآن (' + ar(again.length) + ')</h3>' + again.map(function (s) { return '<div class="rt" style="grid-template-columns:1fr auto;cursor:default"><span>' + esc(s.name) + ' <small>' + esc(s.cls) + '</small></span><small>' + esc(s.status) + (s.ownTo ? ' · حتى ' + fmt(s.ownTo) : '') + '</small></div>'; }).join('') + '</div>';
+  frame(h); bindChips();
+  root.querySelector('#rtMax').onchange = function () { var v = +this.value; if (v >= 1 && v <= 20) { T.rtMax = v; T.rtSel = null; vRetake(); } };
+  root.querySelector('#rtFrom').onchange = function () { T.rtFrom = fromLocal(this.value); };
+  root.querySelector('#rtTo').onchange = function () { T.rtTo = fromLocal(this.value); };
+  [].forEach.call(root.querySelectorAll('.rt input[data-a]'), function (c) { c.onchange = function () { if (c.checked) T.rtSel[c.getAttribute('data-a')] = 1; else delete T.rtSel[c.getAttribute('data-a')]; vRetake(); }; });
+  root.querySelector('#rtAll').onclick = function () { sent.forEach(function (s) { T.rtSel[s.acc] = 1; }); vRetake(); };
+  root.querySelector('#rtNone').onclick = function () { T.rtSel = {}; vRetake(); };
+  root.querySelector('#rtGo').onclick = function () {
+    var btn = this, accs = sent.filter(function (s) { return T.rtSel[s.acc]; }).map(function (s) { return s.acc; });
+    var f = T.rtFrom, t = T.rtTo, m = root.querySelector('#rtMsg');
+    if (!f || !t || t <= f) { m.innerHTML = '<span class="er">حدّد وقتًا صحيحًا للبداية والنهاية</span>'; return; }
+    if (!confirm('سيُفتح الاختبار لـ ' + accs.length + ' طالبًا من ' + fmt(f) + ' إلى ' + fmt(t) + '، وتُعتمد لكل منهم الدرجة الأعلى من المحاولتين. متابعة؟')) return;
+    btn.disabled = true; btn.textContent = 'جارٍ الفتح…';
+    api({ action: 'tretake', accounts: accs, from: f, to: t }).then(function (r) {
+      if (!r.ok) throw new Error(r.err);
+      T.rtSel = null; T.rtKey = null;
+      return loadData().then(function () { var mm = root.querySelector('#rtMsg'); if (mm) mm.innerHTML = '<span class="ok">فُتحت الفرصة الثانية لـ ' + ar(r.done) + ' طالبًا' + (r.fail.length ? '، وتعذّر: ' + esc(r.fail.join('، ')) : '') + '</span>'; });
+    }).catch(function (e) { btn.disabled = false; btn.textContent = 'أعد المحاولة'; m.innerHTML = '<span class="er">' + esc(e.message || 'تعذّر الاتصال') + '</span>'; });
+  };
 }
 function vHome() {
   var st = stats(list()), cfg = T.data.settings, open = cfg.isOpen === 'نعم';
