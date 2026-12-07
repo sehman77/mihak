@@ -11,6 +11,7 @@ function lib(k) {
   return loaded[k];
 }
 function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+function minAr(n) { n = +n || 0; var m = n % 100; return ar(n) + ' ' + ((m >= 3 && m <= 10) ? 'دقائق' : 'دقيقة'); }
 function fmt(ms) { if (!ms) return '—'; var d = new Date(ms); return ar(d.getFullYear() + '/' + (d.getMonth() + 1) + '/' + d.getDate() + ' ' + ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2)); }
 function toLocal(ms) { if (!ms) return ''; var d = new Date(ms); return new Date(ms - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16); }
 function fromLocal(v) { return v ? new Date(v).getTime() : 0; }
@@ -22,11 +23,11 @@ var TEACHER = 'محمد آل سحمان';
 var css = document.createElement('style');
 css.textContent = [
 '#tp{position:fixed;inset:0;z-index:90;background:#f6f4ef;overflow:auto;-webkit-user-select:none;user-select:none}',
-'#tp .tb{position:sticky;top:0;z-index:5;background:#0f5c5a;color:#fff;padding:10px 16px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}',
-'#tp .tb h2{margin:0;font-size:20px}#tp .tb h2 span{color:#e3a23b}',
-'#tp .tb .sp{flex:1}#tp .x{background:rgba(255,255,255,.14);border:0;color:#fff;border-radius:10px;padding:5px 12px;font-size:14px}',
-'#tp .tabs{display:flex;gap:6px;overflow:auto;padding:10px 14px;background:#fff;border-bottom:1px solid #e3e8ee;position:sticky;top:52px;z-index:4}',
-'#tp .tabs button{border:1px solid #e3e8ee;background:#fff;border-radius:999px;padding:5px 14px;font-size:14px;white-space:nowrap;color:#1d2b3a}',
+'#tp .tb{position:sticky;top:0;z-index:5;background:#0f5c5a;color:#fff;padding:8px 12px;display:flex;align-items:center;gap:6px;flex-wrap:nowrap}',
+'#tp .tb h2{margin:0;font-size:18px;white-space:nowrap}#tp .tb h2 span{color:#e3a23b}',
+'#tp .tb .sp{flex:1}#tp .x{background:rgba(255,255,255,.14);border:0;color:#fff;border-radius:10px;padding:5px 10px;font-size:13px;white-space:nowrap}',
+'#tp .tabs{display:flex;flex-wrap:wrap;gap:6px;padding:8px 10px;background:#fff;border-bottom:1px solid #e3e8ee;position:sticky;top:46px;z-index:4}',
+'#tp .tabs button{border:1px solid #e3e8ee;background:#fff;border-radius:999px;padding:4px 11px;font-size:13.5px;white-space:nowrap;color:#1d2b3a}',
 '#tp .tabs button.on{background:#0f5c5a;border-color:#0f5c5a;color:#fff}',
 '#tp main{max-width:1100px;margin:0 auto;padding:16px 14px 60px}',
 '#tp .card{background:#fff;border:1px solid #e3e8ee;border-radius:18px;padding:16px;margin-bottom:14px}',
@@ -110,9 +111,10 @@ try { T.token = localStorage.getItem('mihak_t'); } catch (e) {}
 function loginView(msg) {
   root.innerHTML = '<div class="tb"><h2 class="gh">مِحك<span>.</span> لوحة المعلم</h2><span class="sp"></span><button class="x" id="tClose">إغلاق ✕</button></div>' +
     '<main><div class="card tlogin"><h3>دخول المعلم</h3><label>كلمة المرور</label><input type="password" id="tPw" autocomplete="current-password">' +
-    '<p class="note" style="margin-top:10px">أول دخول يعيّن كلمة المرور التي تكتبها (٦ أحرف فأكثر)، فاحفظها جيدًا.</p>' +
+    '<p class="note" id="tFirst" style="margin-top:10px;display:none">أول دخول يعيّن كلمة المرور التي تكتبها (٦ أحرف فأكثر)، فاحفظها جيدًا.</p>' +
     '<button class="b" id="tGo" style="width:100%;margin-top:10px">دخول</button><div class="msg er" id="tMsg">' + esc(msg || '') + '</div></div></main>';
   $('#tClose').onclick = close;
+  call({ action: 'tinfo' }).then(function (r) { if (r && r.ok && !r.hasPw && $('#tFirst')) $('#tFirst').style.display = 'block'; }).catch(function () {});
   var go = function () {
     var pw = $('#tPw').value; $('#tGo').disabled = true;
     call({ action: 'tlogin', password: pw }).then(function (r) {
@@ -129,7 +131,7 @@ function loginView(msg) {
 function api(body) {
   body.token = T.token;
   return call(body).then(function (r) {
-    if (!r.ok && /جلسة المعلم|حدث خطأ/.test(r.err || '') && body.action === 'tdata') { T.token = null; loginView('انتهت الجلسة، ادخل مرة أخرى'); throw new Error('session'); }
+    if (!r.ok && /جلسة المعلم/.test(r.err || '') && body.action === 'tdata') { T.token = null; loginView('انتهت الجلسة، ادخل مرة أخرى'); throw new Error('session'); }
     return r;
   });
 }
@@ -244,7 +246,7 @@ function vRetake() {
     var btn = this, accs = sent.filter(function (s) { return T.rtSel[s.acc]; }).map(function (s) { return s.acc; });
     var f = T.rtFrom, t = T.rtTo, m = root.querySelector('#rtMsg');
     if (!f || !t || t <= f) { m.innerHTML = '<span class="er">حدّد وقتًا صحيحًا للبداية والنهاية</span>'; return; }
-    if (!confirm('سيُفتح الاختبار لـ ' + accs.length + ' طالبًا من ' + fmt(f) + ' إلى ' + fmt(t) + '، وتُعتمد لكل منهم الدرجة الأعلى من المحاولتين. متابعة؟')) return;
+    if (!confirm('سيُفتح الاختبار لـ ' + ar(accs.length) + ' ' + (accs.length > 2 && accs.length < 11 ? 'طلاب' : 'طالبًا') + ' من ' + fmt(f) + ' إلى ' + fmt(t) + '، وتُعتمد لكل منهم الدرجة الأعلى من المحاولتين. متابعة؟')) return;
     btn.disabled = true; btn.textContent = 'جارٍ الفتح…';
     api({ action: 'tretake', accounts: accs, from: f, to: t }).then(function (r) {
       if (!r.ok) throw new Error(r.err);
@@ -267,7 +269,7 @@ function vHome() {
     '<div class="kpi"><b style="color:#1e8449">' + ar(st.done) + '</b><small>أرسل</small></div>' +
     '<div class="kpi"><b>' + ar(st.mean) + '</b><small>المتوسط من ٢٠</small></div></div>' +
     '<div class="card"><h3>حالة الاختبار: <span style="color:' + stColor + '">' + stText + '</span></h3>' +
-    '<div class="row" style="font-size:14px;color:#6b7a89">من ' + fmt(cfg.startAt) + ' إلى ' + fmt(cfg.endAt) + ' — المدة ' + ar(cfg.durationMin) + ' دقيقة</div>' +
+    '<div class="row" style="font-size:14px;color:#6b7a89">من ' + fmt(cfg.startAt) + ' إلى ' + fmt(cfg.endAt) + ' — المدة ' + minAr(cfg.durationMin) + '</div>' +
     '<div class="row" style="margin-top:10px"><button class="b ' + (open ? 'r' : 'g') + '" id="tToggle">' + (open ? 'إغلاق الاختبار' : 'فتح الاختبار الآن') + '</button><button class="b l" id="tToSet">تعديل الموعد والمدة</button></div><div class="msg" id="hMsg"></div></div>' +
     scoreMap() +
     '<div class="card"><h3>يختبرون الآن</h3>' + runningTable() + '</div>' +
@@ -514,10 +516,20 @@ function vLog() {
   frame('<div class="card"><h3>سجل الأحداث (آخر ٤٠٠)</h3><div id="lg" class="loading"><div class="spin"></div></div></div>');
   api({ action: 'tlog' }).then(function (r) {
     if (!r.ok) return;
-    root.querySelector('#lg').outerHTML = '<div class="tw"><table><tr><th>الوقت</th><th>الطالب</th><th>الحدث</th><th>تفاصيل</th></tr>' + r.rows.map(function (x) {
+    var det = function (ev, d) {
+      d = String(d || '');
+      if (d === 'hidden' || d === 'blur' || d === 'pagehide') return 'غادر صفحة الاختبار';
+      if (d === 'reload') return 'أعاد تحميل الصفحة';
+      if (ev === 'تعديل الإعدادات') { try { var o = JSON.parse(d); return 'المدة ' + minAr(o.durationMin) + ' · ' + (String(o.isOpen) === 'true' || o.isOpen === true || o.isOpen === 'نعم' ? 'مفتوح' : 'مغلق'); } catch (e) { return ''; } }
+      if (ev === 'إجراء المعلم') { var m = { extend: 'تمديد الوقت', window: 'فتح خاص', reopen: 'إعادة فتح من البداية', resume: 'استئناف', pin: 'تغيير الرمز', retake: 'فرصة ثانية' }; var k = d.split(' ')[0]; return m[k] || d.replace(/\{.*\}/, ''); }
+      return d.replace(/\b(\d+)\/(\d+)\b/g, function (a, x, y) { return ar(x) + ' من ' + ar(y); }).slice(0, 90);
+    };
+    root.querySelector('#lg').outerHTML = '<div class="lgl">' + r.rows.map(function (x) {
       var s = T.data.students.filter(function (y) { return y.acc === String(x[1]).toLowerCase(); })[0];
-      return '<tr><td>' + fmt(x[0]) + '</td><td>' + esc(s ? s.name : x[1]) + '</td><td>' + esc(x[2]) + '</td><td style="font-size:12px;color:#6b7a89">' + esc(String(x[3]).slice(0, 80)) + '</td></tr>';
-    }).join('') + '</table></div>';
+      var who = s ? s.name + ' · ' + s.cls.replace('الثاني ', '') : (x[1] ? x[1] : 'المعلم');
+      return '<div style="padding:8px 2px;border-bottom:1px solid #eef1f4"><div style="display:flex;justify-content:space-between;gap:8px"><b style="font-size:14px">' + esc(x[2]) + '</b><small style="color:#6b7a89;white-space:nowrap">' + fmt(x[0]) + '</small></div>' +
+        '<div style="font-size:13.5px;color:#34495e">' + esc(who) + '</div>' + (x[3] ? '<div style="font-size:12.5px;color:#6b7a89">' + esc(det(x[2], x[3])) + '</div>' : '') + '</div>';
+    }).join('') + '</div>';
   });
 }
 

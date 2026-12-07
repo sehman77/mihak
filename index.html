@@ -233,8 +233,9 @@ function show(id){['sLogin','sWelcome','exam','sThanks'].forEach(function(s){$(s
 function call(body,tries,n){
   tries=tries||6;n=n||0;
   var again=function(){var wait=Math.min(8000,900*Math.pow(1.8,n))+Math.random()*900;return new Promise(function(ok){setTimeout(ok,wait);}).then(function(){return call(body,tries-1,n+1);});};
-  return fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)})
-    .then(function(r){return r.json();})
+  var ctl=window.AbortController?new AbortController():null, tmo=ctl?setTimeout(function(){ctl.abort();},(body.action==='tdata'?45000:25000)):0;
+  return fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body),signal:ctl?ctl.signal:undefined})
+    .then(function(r){clearTimeout(tmo);return r.json();},function(e){clearTimeout(tmo);throw e;})
     .then(function(r){ if(r&&r.retry&&tries>1) return again();
       if(r&&!r.ok&&/الجلسة/.test(r.err||'')&&body.action!=='login'&&!S.guest&&S.acc&&S.pin&&!body._re){
         return fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'login',account:S.acc,pin:S.pin})}).then(function(x){return x.json();}).then(function(x){
@@ -247,7 +248,7 @@ function call(body,tries,n){
 window.MIHAK={call:call,ar:ar};
 $('tBtn').onclick=function(){
   if(window.MIHAK_T) return window.MIHAK_T.open();
-  var sc=document.createElement('script');sc.src='teacher.js?v=14';sc.onload=function(){window.MIHAK_T.open();};document.head.appendChild(sc);
+  var sc=document.createElement('script');sc.src='teacher.js?v=15';sc.onload=function(){window.MIHAK_T.open();};document.head.appendChild(sc);
 };
 var S={token:null,name:'',cls:'',acc:'',total:0,items:[],answers:[],pending:{},cur:0,deadline:0,skew:0,exits:0,maxExits:3,done:false,loadingFrom:{}};
 try{ var saved=JSON.parse(sessionStorage.getItem('mihak')||'null'); if(saved&&saved.token){ S.token=saved.token;S.name=saved.name;S.cls=saved.cls;S.acc=saved.acc;S.exam=saved.exam;S.guest=saved.guest;S.pin=saved.pin; } }catch(e){}
@@ -415,7 +416,7 @@ function finish(why){
   var send=function(t){return call({action:'submit',token:S.token,answers:all},4).then(function(r){
       if(r.ok||r.done||/غير جارٍ/.test(r.err||'')) return thanks(r);
       throw new Error(r.err);
-    }).catch(function(){ if(t<5) return new Promise(function(ok){setTimeout(ok,3000);}).then(function(){return send(t+1);});
+    }).catch(function(){ if(t<40){ if(t===2) $('stage').innerHTML='<div class="loading"><div class="spin"></div>الخادم مشغول، إجاباتك محفوظة في جهازك وجارٍ إرسالها تلقائيًا… لا تغلق الصفحة</div>'; return new Promise(function(ok){setTimeout(ok,Math.min(3000+t*1000,10000)+Math.random()*2000);}).then(function(){return send(t+1);}); }
       $('stage').innerHTML='<div class="loading">تعذّر الإرسال بسبب الاتصال. <button class="btn" id="resend">أعد المحاولة</button></div>';$('resend').onclick=function(){send(0);}; });};
   send(0);
 }
