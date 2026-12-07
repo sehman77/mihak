@@ -103,7 +103,7 @@ function $(s) { return root.querySelector(s); }
 function open() { root.classList.remove('hide'); document.body.style.overflow = 'hidden'; if (T.token) loadData(); else loginView(); }
 function close() { root.classList.add('hide'); document.body.style.overflow = ''; clearInterval(T.auto); }
 function frame(inner) {
-  var tabs = [['home', 'المتابعة'], ['settings', 'الإعدادات'], ['students', 'الطلاب'], ['questions', 'الأسئلة'], ['analysis', 'التحليل'], ['retake', 'الفرصة الثانية'], ['export', 'التصدير'], ['guests', 'الضيوف'], ['log', 'السجل']];
+  var tabs = [['home', 'المتابعة'], ['settings', 'الإعدادات'], ['students', 'الطلاب'], ['questions', 'الأسئلة'], ['analysis', 'التحليل'], ['retake', 'الفرصة الثانية'], ['gift', 'هديتي'], ['export', 'التصدير'], ['guests', 'الضيوف'], ['log', 'السجل']];
   root.innerHTML = '<div class="tb"><h2 class="gh">مِحك<span>.</span> لوحة المعلم</h2><span class="sp"></span><button class="x" id="tRef">تحديث</button><button class="x" id="tOut">خروج</button><button class="x" id="tClose">إغلاق ✕</button></div>' +
     '<div class="tabs">' + tabs.map(function (t) { return '<button data-t="' + t[0] + '" class="' + (T.tab === t[0] ? 'on' : '') + '">' + t[1] + '</button>'; }).join('') + '</div><main id="tMain">' + inner + '</main>';
   [].forEach.call(root.querySelectorAll('.tabs button'), function (b) { b.onclick = function () { T.tab = b.getAttribute('data-t'); render(); }; });
@@ -181,7 +181,7 @@ function bindChips() { [].forEach.call(root.querySelectorAll('.chips button'), f
 function render() {
   T.charts.forEach(function (c) { c.destroy(); }); T.charts = [];
   clearInterval(T.auto);
-  var f = { home: vHome, settings: vSettings, students: vStudents, questions: vQuestions, analysis: vAnalysis, retake: vRetake, export: vExport, guests: vGuests, log: vLog }[T.tab];
+  var f = { home: vHome, settings: vSettings, students: vStudents, questions: vQuestions, analysis: vAnalysis, retake: vRetake, gift: vGift, export: vExport, guests: vGuests, log: vLog }[T.tab];
   f();
 }
 
@@ -548,6 +548,49 @@ function sendGuest(g) {
 function shareText(t) {
   if (navigator.share && /Android|iPhone|iPad/i.test(navigator.userAgent)) return navigator.share({ text: t }).catch(function () {});
   if (navigator.clipboard) return navigator.clipboard.writeText(t).then(function () { return 'copied'; });
+}
+function vGift() {
+  var NQ = (T.data.bank && T.data.bank.length) || 68, cur = +(T.data.settings.gift || 0);
+  var done = list().filter(function (s) { return s.score !== null && s.score !== undefined && s.score !== '' && +s.score >= 0; });
+  var base = function (s) { return Math.ceil(+s.score * 20 / NQ); };
+  var val = T.giftDraft !== undefined ? T.giftDraft : (cur || 1);
+  var prev = function (g) {
+    var full = 0, capped = 0, lost = 0, sumB = 0, sumA = 0;
+    done.forEach(function (s) { var b = base(s), a = Math.min(20, b + g); sumB += b; sumA += a; if (a === 20) full++; if (b + g > 20) { capped++; lost += b + g - 20; } });
+    var n = done.length || 1;
+    return { full: full, capped: capped, lost: lost, avgB: Math.round(sumB / n * 10) / 10, avgA: Math.round(sumA / n * 10) / 10 };
+  };
+  var draw = function () {
+    var g = +val || 0, p = prev(g), p0 = prev(0);
+    var box = root.querySelector('#gfPrev'); if (!box) return;
+    box.innerHTML = '<div class="gfk"><div><b>' + ar(done.length) + '</b><span>طالبًا تشملهم</span></div><div><b>' + ar(p0.avgB) + ' ← ' + ar(p.avgA) + '</b><span>المتوسط من ٢٠</span></div><div><b>' + ar(p0.full) + ' ← ' + ar(p.full) + '</b><span>الحاصلون على ٢٠</span></div><div><b>' + ar(p.capped) + '</b><span>بلغوا الحد فأُهمل الزائد</span></div></div>' +
+      (g ? '<p style="margin:10px 0 0;color:#6b7a89;font-size:14px">مثال: طالب درجته ١٢ تصبح ' + ar(Math.min(20, 12 + g)) + '، وطالب درجته ١٩ تصبح ' + ar(Math.min(20, 19 + g)) + (19 + g > 20 ? ' (يُهمل الزائد)' : '') + '.</p>' : '');
+    var go = root.querySelector('#gfGo'); if (go) { go.disabled = g === cur; go.textContent = g === cur ? (cur ? 'الهدية معتمدة حاليًا' : 'اختر درجة الهدية') : (g ? 'امنح الطلاب ' + ar(g) + ' ' + (g === 1 ? 'درجة' : g === 2 ? 'درجتين' : (g <= 10 ? 'درجات' : 'درجة')) : 'إلغاء الهدية'); }
+    [].forEach.call(root.querySelectorAll('.gfq button'), function (b) { b.classList.toggle('on', +b.getAttribute('data-g') === g); });
+  };
+  frame('<style>.gfk{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}.gfk div{background:#f4f8f8;border-radius:14px;padding:12px;text-align:center}.gfk b{display:block;font-family:Graphik Arabic;font-size:22px;color:#0f5a55}.gfk span{font-size:13px;color:#6b7a89}.gfq{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.gfq button{min-width:52px;padding:10px 0;border-radius:12px;border:1.5px solid #cfe0de;background:#fff;font-family:Graphik Arabic;font-size:18px;cursor:pointer}.gfq button.on{background:#0f5a55;color:#fff;border-color:#0f5a55}.gfnow{display:inline-block;padding:6px 14px;border-radius:999px;font-size:14px;font-weight:600}</style>' +
+    '<div class="card"><h3 style="margin-top:0">هديتي</h3>' +
+    '<p style="margin:0 0 6px"><span class="gfnow" style="' + (cur ? 'background:#e8f6ee;color:#1e8449' : 'background:#f1f3f5;color:#6b7a89') + '">' + (cur ? 'الهدية الحالية: ' + ar(cur) + ' ' + (cur === 1 ? 'درجة' : cur === 2 ? 'درجتان' : 'درجات') + ' لكل طالب' : 'لا توجد هدية حاليًا') + '</span></p>' +
+    '<p style="font-size:14px;color:#6b7a89;margin:8px 0 0">تُضاف الدرجة إلى درجة كل طالب من ٢٠، ولا تتجاوز الدرجة النهائية ٢٠؛ فإن زادت قُبل منها ما يكمّل العشرين وأُهمل الباقي. وتشمل تلقائيًا من يرسل لاحقًا، ويمكن تغييرها أو إلغاؤها في أي وقت فتعود الدرجات الأصلية كما هي.</p>' +
+    '<div class="gfq">' + [1, 2, 3, 4, 5].map(function (g) { return '<button data-g="' + g + '">' + ar(g) + '</button>'; }).join('') + '</div>' +
+    '<div class="row" style="align-items:center;gap:8px"><label style="margin:0">أو درجة أخرى</label><input type="number" id="gfIn" min="0" max="20" step="1" value="' + val + '" style="width:90px;text-align:center"></div>' +
+    '<div id="gfPrev" style="margin-top:12px"></div>' +
+    '<div class="row" style="margin-top:14px;gap:8px"><button class="b" id="gfGo" style="flex:1"></button>' + (cur ? '<button class="b l" id="gfOff">إلغاء الهدية</button>' : '') + '</div><div class="msg" id="gfMsg"></div></div>');
+  var set = function (g) { g = Math.round(+g); if (isNaN(g)) g = 0; val = Math.max(0, Math.min(20, g)); T.giftDraft = val; var i = root.querySelector('#gfIn'); if (i && +i.value !== val) i.value = val; draw(); };
+  [].forEach.call(root.querySelectorAll('.gfq button'), function (b) { b.onclick = function () { set(b.getAttribute('data-g')); }; });
+  root.querySelector('#gfIn').oninput = function () { set(this.value); };
+  var apply = function (g) {
+    if (!confirm(g ? 'سيُضاف ' + ar(g) + ' إلى درجة كل طالب (بحد أقصى ٢٠). متابعة؟' : 'ستُلغى الهدية وتعود الدرجات الأصلية. متابعة؟')) return;
+    var go = root.querySelector('#gfGo'), m = root.querySelector('#gfMsg'); go.disabled = true; go.textContent = 'جارٍ الاعتماد…';
+    api({ action: 'tgift', gift: g }).then(function (r) {
+      if (!r.ok) { m.innerHTML = '<span class="er">' + esc(r.err) + '</span>'; draw(); return; }
+      T.giftDraft = undefined; m.innerHTML = '<span class="ok">' + (g ? 'تم بحمد الله: أُضيفت الهدية لـ ' + ar(r.n) + ' طالبًا' : 'أُلغيت الهدية وعادت الدرجات الأصلية') + '</span>';
+      setTimeout(loadData, 1200);
+    }, function (e) { m.innerHTML = '<span class="er">' + esc(e.message || 'تعذّر الاتصال') + '</span>'; draw(); });
+  };
+  root.querySelector('#gfGo').onclick = function () { apply(+val || 0); };
+  var off = root.querySelector('#gfOff'); if (off) off.onclick = function () { apply(0); };
+  draw();
 }
 function vGuests() {
   frame('<div class="card"><h3>إضافة ضيف</h3><p style="font-size:13.5px;color:#6b7a89;margin:0">الضيوف (المدير، الزملاء، طلاب من خارج المدرسة…) يحلّون الاختبار بنموذج خاص بهم، ويرون درجتهم فقط دون الإجابات الصحيحة، ولا تدخل نتائجهم في نتائج طلابك ولا تحليلهم. ويختبرون في أي وقت دون التقيّد بموعد الطلاب.</p>' +
