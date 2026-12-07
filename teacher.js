@@ -61,7 +61,7 @@ css.textContent = [
 '#tp .smap .sr:hover{background:#f6f9f9}#tp .smap .sr.on{background:#eef5f5}',
 '#tp .smap .sc{font-family:"Graphik Arabic";font-weight:700;border-radius:7px;text-align:center;font-size:14px;line-height:22px;color:#fff}',
 '#tp .smap .tr{height:20px;background:#f1f4f6;border-radius:6px;overflow:hidden;display:flex;gap:2px;padding:2px}',
-'#tp .smap .tr i{display:block;flex:1 1 14px;max-width:14px;min-width:3px;border-radius:4px}#tp .smap .cn{font-family:"Graphik Arabic";font-weight:700;font-size:16px;text-align:center;color:#1d2b3a}',
+'#tp .smap i.rtd{display:inline-block;width:12px;height:12px;border-radius:4px;background:repeating-linear-gradient(45deg,#8e44ad 0 3px,#d7b8e6 3px 6px);vertical-align:middle}#tp .smap .tr i{display:block;flex:1 1 14px;max-width:14px;min-width:3px;border-radius:4px}#tp .smap .cn{font-family:"Graphik Arabic";font-weight:700;font-size:16px;text-align:center;color:#1d2b3a}',
 '#tp .smap .names{margin:4px 0 10px 54px;display:flex;flex-wrap:wrap;gap:6px}#tp .smap .names span{background:#fff;border:1px solid #e3e8ee;border-radius:999px;padding:2px 10px;font-size:13.5px;cursor:pointer}',
 '#tp .smap .zero{color:#b6c0c9}',
 '#tp .rt{display:grid;grid-template-columns:28px 1fr auto auto;gap:8px;align-items:center;padding:7px 4px;border-bottom:1px solid #eef1f4;cursor:pointer}',
@@ -144,6 +144,9 @@ function loadData() {
   if (!T.data) root.innerHTML = '<div class="loading" style="padding-top:30vh"><div class="spin"></div>جارٍ تحميل البيانات…</div>';
   return api({ action: 'tdata' }).then(function (r) {
     if (!r.ok) { loginView(r.err); return; }
+    r.students.forEach(function (s) { s.inRetake = false;
+      if (s.retake > 0 && s.status !== 'أُرسل' && s.prev && s.prev.score !== null && s.prev.score !== undefined && +s.prev.score >= 0) {
+        s.inRetake = true; s.score = +s.prev.score; s.s20 = s.prev.s20 === null || s.prev.s20 === undefined ? null : +s.prev.s20; } });
     T.data = r; T.bankUnit = {}; r.bank.forEach(function (b) { T.bankUnit[b.id] = b.unit; });
     T.units = []; r.bank.slice().sort(function (a, b) { return a.id - b.id; }).forEach(function (b) { if (T.units.indexOf(b.unit) < 0) T.units.push(b.unit); });
     render();
@@ -156,9 +159,9 @@ function list() {
 }
 function classes() { var c = []; T.data.students.forEach(function (s) { if (c.indexOf(s.cls) < 0) c.push(s.cls); }); return c.sort(); }
 function stats(arr) {
-  var done = arr.filter(function (s) { return s.status === 'أُرسل' && s.s20 !== null; }), v = done.map(function (s) { return +s.s20; }).sort(function (a, b) { return a - b; });
+  var done = arr.filter(function (s) { return (s.status === 'أُرسل' || s.inRetake) && s.s20 !== null; }), v = done.map(function (s) { return +s.s20; }).sort(function (a, b) { return a - b; });
   var n = v.length, sum = v.reduce(function (a, b) { return a + b; }, 0);
-  return { all: arr.length, done: n, run: arr.filter(function (s) { return s.status === 'جارٍ'; }).length, notyet: arr.filter(function (s) { return s.status === 'لم يبدأ'; }).length,
+  return { all: arr.length, done: n, run: arr.filter(function (s) { return s.status === 'جارٍ'; }).length, notyet: arr.filter(function (s) { return s.status === 'لم يبدأ' && !s.inRetake; }).length, inrt: arr.filter(function (s) { return s.inRetake; }).length,
     mean: n ? r1(sum / n) : 0, median: n ? (n % 2 ? v[(n - 1) / 2] : r1((v[n / 2 - 1] + v[n / 2]) / 2)) : 0, max: n ? v[n - 1] : 0, min: n ? v[0] : 0,
     pass: n ? Math.round(100 * v.filter(function (x) { return x >= 10; }).length / n) : 0,
     sd: n ? r1(Math.sqrt(v.reduce(function (a, x) { return a + (x - sum / n) * (x - sum / n); }, 0) / n)) : 0, vals: v };
@@ -173,7 +176,7 @@ function itemStats(arr) {
   arr.forEach(function (s) { if (s.result && s.result.detail) s.result.detail.forEach(function (d) { var x = q[d[0]]; if (!x) return; x.total++; if (d[3]) x.right++; if (d[1] === null) x.blank++; }); });
   return Object.keys(q).map(function (k) { var x = q[k]; x.pct = x.total ? Math.round(100 * x.right / x.total) : 0; return x; }).sort(function (a, b) { return a.id - b.id; });
 }
-function badge(s) { var c = s.status === 'أُرسل' ? 'd' : s.status === 'جارٍ' ? 'r' : 'n'; return '<span class="st ' + c + '">' + esc(s.status) + '</span>'; }
+function badge(s) { if (s.inRetake) return '<span class="st" style="background:#f3e8fa;color:#8e44ad">فرصة ثانية' + (s.status === 'جارٍ' ? ' — جارٍ' : '') + '</span>'; var c = s.status === 'أُرسل' ? 'd' : s.status === 'جارٍ' ? 'r' : 'n'; return '<span class="st ' + c + '">' + esc(s.status) + '</span>'; }
 function chips() { return '<div class="chips">' + ['الكل'].concat(classes()).map(function (c) { return '<button data-c="' + esc(c) + '" class="' + (T.cls === c ? 'on' : '') + '">' + esc(c) + '</button>'; }).join('') + '</div>'; }
 function bindChips() { [].forEach.call(root.querySelectorAll('.chips button'), function (b) { b.onclick = function () { T.cls = b.getAttribute('data-c'); render(); }; }); }
 
@@ -195,11 +198,11 @@ var BANDS = [
 ];
 function bandOf(v) { for (var i = 0; i < BANDS.length; i++) if (v >= BANDS[i].lo && v <= BANDS[i].hi + 0.001) return BANDS[i]; return BANDS[BANDS.length - 1]; }
 function scoreMap() {
-  var done = list().filter(function (s) { return s.status === 'أُرسل' && s.s20 !== null; });
+  var done = list().filter(function (s) { return (s.status === 'أُرسل' || s.inRetake) && s.s20 !== null; }), nrt = done.filter(function (s) { return s.inRetake; }).length;
   if (!done.length) return '<div class="card smap"><h3>خريطة الدرجات</h3><p style="margin:0;color:#6b7a89">ستظهر هنا أعداد الطلاب عند كل درجة بعد أن يرسلوا اختباراتهم.</p></div>';
   var by = {}; done.forEach(function (s) { var k = Math.round(+s.s20); (by[k] = by[k] || []).push(s); });
   var mx = 1; for (var k in by) mx = Math.max(mx, by[k].length);
-  var h = '<div class="card smap"><h3>خريطة الدرجات <small style="color:#6b7a89;font-weight:400">— ' + ar(done.length) + ' طالبًا أرسلوا</small></h3><div class="bands">';
+  var h = '<div class="card smap"><h3>خريطة الدرجات <small style="color:#6b7a89;font-weight:400">— ' + ar(done.length) + ' طالبًا' + (nrt ? '، منهم <b style="color:#8e44ad">' + ar(nrt) + '</b> في الفرصة الثانية بدرجتهم السابقة <i class="rtd"></i>' : ' أرسلوا') + '</small></h3><div class="bands">';
   BANDS.forEach(function (b, i) {
     var n = done.filter(function (s) { return bandOf(+s.s20) === b; }).length;
     h += '<div class="band' + (T.band === i ? ' on' : '') + '" data-b="' + i + '" style="background:' + b.bg + ';color:' + b.c + '"><b>' + ar(n) + '</b><small>' + b.n + '</small><em><bdi dir="ltr">' + ar(b.lo) + '–' + ar(Math.floor(b.hi)) + '</bdi></em><em style="font-weight:700;opacity:1">' + ar(Math.round(100 * n / done.length)) + '٪</em></div>';
@@ -210,8 +213,8 @@ function scoreMap() {
     if (T.band !== undefined && T.band !== null && BANDS[T.band] !== b) continue;
     if (!arr.length && sc < 20 && T.hideZero) continue;
     h += '<div class="sr' + (T.openScore === sc ? ' on' : '') + '" data-s="' + sc + '"><span class="sc" style="background:' + b.c + '">' + ar(sc) + '</span><span class="tr">' +
-      arr.map(function () { return '<i style="background:' + b.c + '"></i>'; }).join('') + '</span><span class="cn' + (arr.length ? '' : ' zero') + '">' + ar(arr.length) + '</span></div>';
-    if (T.openScore === sc && arr.length) h += '<div class="names">' + arr.sort(function (x, y) { return x.name.localeCompare(y.name, 'ar'); }).map(function (s) { return '<span data-a="' + s.acc + '">' + esc(s.name) + ' <small style="color:#6b7a89">' + esc(s.cls.replace('الثاني ', '')) + '</small></span>'; }).join('') + '</div>';
+      arr.slice().sort(function (x, y) { return (x.inRetake ? 1 : 0) - (y.inRetake ? 1 : 0); }).map(function (s) { return s.inRetake ? '<i class="rtd" title="في الفرصة الثانية"></i>' : '<i style="background:' + b.c + '"></i>'; }).join('') + '</span><span class="cn' + (arr.length ? '' : ' zero') + '">' + ar(arr.length) + '</span></div>';
+    if (T.openScore === sc && arr.length) h += '<div class="names">' + arr.sort(function (x, y) { return x.name.localeCompare(y.name, 'ar'); }).map(function (s) { return '<span data-a="' + s.acc + '"' + (s.inRetake ? ' style="border-color:#8e44ad"' : '') + '>' + esc(s.name) + ' <small style="color:#6b7a89">' + esc(s.cls.replace('الثاني ', '')) + (s.inRetake ? ' · <b style="color:#8e44ad">فرصة ثانية</b>' : '') + '</small></span>'; }).join('') + '</div>';
   }
   h += '<button class="b r" id="smRt" style="width:100%;margin-top:10px">فرصة ثانية لأصحاب الدرجات المنخفضة ←</button>' + '<div class="row" style="margin-top:8px;font-size:13px;color:#6b7a89">اضغط على درجة لترى أسماء أصحابها، وعلى فئة لتصفيتها. <label style="display:inline-flex;gap:4px;align-items:center;margin:0 8px"><input type="checkbox" id="hz" style="width:auto" ' + (T.hideZero ? 'checked' : '') + '> إخفاء الدرجات الفارغة</label></div></div>';
   return h;
@@ -221,6 +224,7 @@ function bindScoreMap() {
   [].forEach.call(root.querySelectorAll('.smap .sr'), function (el) { el.onclick = function () { var s = +el.getAttribute('data-s'); T.openScore = T.openScore === s ? null : s; render(); }; });
   [].forEach.call(root.querySelectorAll('.smap .names span'), function (el) { el.onclick = function () { studentDrawer(el.getAttribute('data-a')); }; });
   var rt = root.querySelector('#smRt'); if (rt) rt.onclick = function () { T.tab = 'retake'; render(); };
+  var kr = root.querySelector('#kRt'); if (kr) kr.onclick = function () { T.tab = 'retake'; render(); };
   var hz = root.querySelector('#hz'); if (hz) hz.onchange = function () { T.hideZero = hz.checked; render(); };
 }
 
@@ -339,7 +343,8 @@ function vHome() {
     '<div class="kpi"><b>' + ar(st.all) + '</b><small>طالبًا</small></div>' +
     '<div class="kpi"><b>' + ar(st.notyet) + '</b><small>لم يبدأ</small></div>' +
     '<div class="kpi"><b style="color:#8a5a00">' + ar(st.run) + '</b><small>يختبر الآن</small></div>' +
-    '<div class="kpi"><b style="color:#1e8449">' + ar(st.done) + '</b><small>أرسل</small></div>' +
+    '<div class="kpi"><b style="color:#1e8449">' + ar(st.done - st.inrt) + '</b><small>أرسل</small></div>' +
+    (st.inrt ? '<div class="kpi" id="kRt" style="cursor:pointer"><b style="color:#8e44ad">' + ar(st.inrt) + '</b><small>في الفرصة الثانية</small></div>' : '') +
     '<div class="kpi"><b>' + ar(st.mean) + '</b><small>المتوسط من ٢٠</small></div></div>' +
     '<div class="card"><h3>حالة الاختبار: <span style="color:' + stColor + '">' + stText + '</span></h3>' +
     '<div class="row" style="font-size:14px;color:#6b7a89">من ' + fmt(cfg.startAt) + ' إلى ' + fmt(cfg.endAt) + ' — المدة ' + minAr(cfg.durationMin) + '</div>' +
@@ -730,12 +735,12 @@ function gradesPDF() {
   var arr = sorted(list()), st = stats(arr);
   var h = header('كشف الدرجات') + '<div class="kp avoid"><div><b>' + ar(arr.length) + '</b>طالبًا</div><div><b>' + ar(st.done) + '</b>أرسلوا</div><div><b>' + ar(st.mean) + '</b>المتوسط من ٢٠</div><div><b>' + ar(st.pass) + '٪</b>نسبة النجاح</div></div>' +
     '<h2>الدرجات</h2><table><thead><tr><th>م</th><th>اسم الطالب</th><th>الفصل</th><th>الحالة</th><th>من ٦٨</th><th>من ٢٠</th></tr></thead><tbody>' +
-    arr.map(function (s, i) { return '<tr><td>' + ar(i + 1) + '</td><td class="nm">' + esc(s.name) + '</td><td>' + esc(s.cls) + '</td><td>' + (s.status === 'أُرسل' ? 'أدّى' : s.status === 'جارٍ' ? 'جارٍ' : '<b style="color:#c0392b">لم يختبر</b>') + '</td><td>' + (s.score === null ? '—' : ar(s.score)) + '</td><td><b>' + (s.s20 === null ? '—' : ar(s.s20)) + '</b></td></tr>'; }).join('') +
+    arr.map(function (s, i) { return '<tr><td>' + ar(i + 1) + '</td><td class="nm">' + esc(s.name) + '</td><td>' + esc(s.cls) + '</td><td>' + (s.inRetake ? '<b style="color:#8e44ad">فرصة ثانية</b>' : s.status === 'أُرسل' ? 'أدّى' : s.status === 'جارٍ' ? 'جارٍ' : '<b style="color:#c0392b">لم يختبر</b>') + '</td><td>' + (s.score === null ? '—' : ar(s.score)) + '</td><td><b>' + (s.s20 === null ? '—' : ar(s.s20)) + '</b></td></tr>'; }).join('') +
     '</tbody></table><p style="font-size:11px;color:#6b7a89">الدرجة من ٢٠ = الدرجة من ٦٨ × ٢٠ ÷ ٦٨ مع جبر الكسر إلى العدد الأعلى.</p>' + footer();
   return makePDF(h, 'كشف الدرجات - ' + fileTag() + '.pdf');
 }
 function absentPDF() {
-  var all = list(), arr = sorted(all.filter(function (s) { return s.status === 'لم يبدأ'; }));
+  var all = list(), arr = sorted(all.filter(function (s) { return s.status === 'لم يبدأ' && !s.inRetake; }));
   if (!arr.length) throw new Error('لا يوجد طلاب لم يدخلوا الاختبار في هذا الاختيار');
   var cs = []; arr.forEach(function (s) { if (cs.indexOf(s.cls) < 0) cs.push(s.cls); });
   var h = header('الطلاب الذين لم يدخلوا الاختبار') +
