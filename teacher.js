@@ -381,7 +381,8 @@ function vRetake() {
       if (!r.ok) { m.innerHTML = '<span class="er">' + esc(r.err) + '</span>'; btn.disabled = false; btn.textContent = 'إلغاء الفرصة الثانية لهم'; return; }
       m.innerHTML = '<span class="ok">أُعيد ' + ar(r.done) + ' ' + (r.done > 2 && r.done < 11 ? 'طلاب' : 'طالبًا') + ' إلى محاولتهم السابقة</span>' + (r.fail && r.fail.length ? '<br><span class="er">' + r.fail.map(esc).join('<br>') + '</span>' : '');
       setTimeout(loadData, 1500);
-    }, function (e) { m.innerHTML = '<span class="er">' + esc(e.message || 'تعذّر الاتصال') + '</span>'; btn.disabled = false; btn.textContent = 'إلغاء الفرصة الثانية لهم'; });
+    }, function (e) { if (e && e.net) { m.innerHTML = '<span class="er">' + esc(e.message) + '، وقد يكون الإلغاء تمّ فعلًا. جارٍ التحقق من النتيجة…</span>'; setTimeout(loadData, 3000); return; }
+      m.innerHTML = '<span class="er">' + esc(e.message || 'تعذّر الاتصال') + '</span>'; btn.disabled = false; btn.textContent = 'إلغاء الفرصة الثانية لهم'; });
   };
   var rp = root.querySelector('#rtPdf'); if (rp) rp.onclick = function () {
     var b = this, t = b.textContent; b.disabled = true; b.textContent = 'جارٍ الإعداد…';
@@ -409,7 +410,8 @@ function vRetake() {
       if (!r.ok) throw new Error(r.err);
       T.rtSel = null; T.rtKey = null;
       return loadData().then(function () { var mm = root.querySelector('#rtMsg'); if (mm) mm.innerHTML = '<span class="ok">فُتحت الفرصة الثانية لـ ' + ar(r.done) + ' طالبًا' + (r.fail.length ? '، وتعذّر: ' + esc(r.fail.join('، ')) : '') + '</span>'; });
-    }).catch(function (e) { btn.disabled = false; btn.textContent = 'أعد المحاولة'; m.innerHTML = '<span class="er">' + esc(e.message || 'تعذّر الاتصال') + '</span>'; });
+    }).catch(function (e) { if (e && e.net) { m.innerHTML = '<span class="er">' + esc(e.message) + '، وقد يكون الفتح تمّ فعلًا. جارٍ التحقق من النتيجة…</span>'; setTimeout(loadData, 3000); return; }
+      btn.disabled = false; btn.textContent = 'أعد المحاولة'; m.innerHTML = '<span class="er">' + esc(e.message || 'تعذّر الاتصال') + '</span>'; });
   };
 }
 function vHome() {

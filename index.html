@@ -261,7 +261,10 @@ function call(body,tries,n){
         }).catch(function(){return r;});
       }
       return r; })
-    .catch(function(e){ if(tries>1) return again(); throw e; });
+    .catch(function(e){ if(tries>1) return again(); var m=String(e&&e.message||'');
+      if(e&&e.name==='SyntaxError'){ var x=new Error('ردّ الخادم غير مكتمل، أعد المحاولة'); x.net=true; throw x; }
+      if(!e||e.name==='AbortError'||e.name==='TypeError'||/Load failed|Failed to fetch|NetworkError|network|aborted|timed? ?out/i.test(m)){ var y=new Error(e&&e.name==='AbortError'?'تأخر ردّ الخادم أكثر من المعتاد':'انقطع الاتصال بالخادم قبل وصول الردّ'); y.net=true; throw y; }
+      throw e; });
 }
 window.MIHAK={call:call,ar:ar};
 /* ---------- كبسولة الدعوة ---------- */
@@ -313,7 +316,7 @@ setTimeout(function(){ try{ var q=new URLSearchParams(location.search), k=q.get(
 
 $('tBtn').onclick=function(){
   if(window.MIHAK_T) return window.MIHAK_T.open();
-  var sc=document.createElement('script');sc.src='teacher.js?v=31';sc.onload=function(){window.MIHAK_T.open();};document.head.appendChild(sc);
+  var sc=document.createElement('script');sc.src='teacher.js?v=32';sc.onload=function(){window.MIHAK_T.open();};document.head.appendChild(sc);
 };
 var S={token:null,name:'',cls:'',acc:'',total:0,items:[],answers:[],pending:{},cur:0,deadline:0,skew:0,exits:0,maxExits:3,done:false,loadingFrom:{}};
 try{ var saved=JSON.parse(sessionStorage.getItem('mihak')||'null'); if(saved&&saved.token){ S.token=saved.token;S.name=saved.name;S.cls=saved.cls;S.acc=saved.acc;S.exam=saved.exam;S.guest=saved.guest;S.pin=saved.pin; } }catch(e){}
