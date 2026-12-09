@@ -251,7 +251,7 @@ function show(id){['sInvite','sLogin','sWelcome','exam','sThanks'].forEach(funct
 function call(body,tries,n){
   tries=tries||6;n=n||0;
   var again=function(){var wait=Math.min(8000,900*Math.pow(1.8,n))+Math.random()*900;return new Promise(function(ok){setTimeout(ok,wait);}).then(function(){return call(body,tries-1,n+1);});};
-  var ctl=window.AbortController?new AbortController():null, tmo=ctl?setTimeout(function(){ctl.abort();},(body.action==='tretake'?180000:/^t/.test(body.action||'')?60000:25000)):0;
+  var ctl=window.AbortController?new AbortController():null, tmo=ctl?setTimeout(function(){ctl.abort();},(/^t(un)?retake$/.test(body.action)?180000:/^t/.test(body.action||'')?60000:25000)):0;
   return fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body),signal:ctl?ctl.signal:undefined})
     .then(function(r){clearTimeout(tmo);return r.json();},function(e){clearTimeout(tmo);throw e;})
     .then(function(r){ if(r&&r.retry&&tries>1) return again();
@@ -313,7 +313,7 @@ setTimeout(function(){ try{ var q=new URLSearchParams(location.search), k=q.get(
 
 $('tBtn').onclick=function(){
   if(window.MIHAK_T) return window.MIHAK_T.open();
-  var sc=document.createElement('script');sc.src='teacher.js?v=30';sc.onload=function(){window.MIHAK_T.open();};document.head.appendChild(sc);
+  var sc=document.createElement('script');sc.src='teacher.js?v=31';sc.onload=function(){window.MIHAK_T.open();};document.head.appendChild(sc);
 };
 var S={token:null,name:'',cls:'',acc:'',total:0,items:[],answers:[],pending:{},cur:0,deadline:0,skew:0,exits:0,maxExits:3,done:false,loadingFrom:{}};
 try{ var saved=JSON.parse(sessionStorage.getItem('mihak')||'null'); if(saved&&saved.token){ S.token=saved.token;S.name=saved.name;S.cls=saved.cls;S.acc=saved.acc;S.exam=saved.exam;S.guest=saved.guest;S.pin=saved.pin; } }catch(e){}

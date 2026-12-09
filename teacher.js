@@ -135,7 +135,7 @@ function loginView(msg) {
 function api(body) {
   body.token = T.token;
   /* الإجراءات الجماعية تُرسل مرة واحدة بلا إعادة تلقائية، حتى لا يُعاد تنفيذ ما نُفّذ */
-  return call(body, /^(tretake|tstudent|tguest|tsettings)$/.test(body.action) ? 1 : undefined).then(function (r) {
+  return call(body, /^(tretake|tunretake|tstudent|tguest|tsettings)$/.test(body.action) ? 1 : undefined).then(function (r) {
     if (!r.ok && /جلسة المعلم/.test(r.err || '') && body.action === 'tdata') { T.token = null; loginView('انتهت الجلسة، ادخل مرة أخرى'); throw new Error('session'); }
     return r;
   });
@@ -332,7 +332,7 @@ function vRetake() {
   if (!T.rtFrom || T.rtFrom < Date.now() - 10 * 60000) { var d = new Date(); d.setSeconds(0, 0); d.setMinutes(Math.ceil(d.getMinutes() / 5) * 5); T.rtFrom = d.getTime(); T.rtTo = T.rtFrom + 3 * 3600000; }
   var againH = '';
   var again = list().filter(function (s) { return s.retake > 0 && s.ownTo && s.status !== 'أُرسل'; });
-  if (again.length) againH = '<div class="card"><div class="row" style="justify-content:space-between;align-items:center;gap:8px"><h3 style="color:#0f5c5a;margin:0">✓ في فرصتهم الثانية الآن (' + ar(again.length) + ')</h3><button class="b r" id="rtPdf" style="padding:7px 14px">كشف التواصل — PDF</button></div>' +
+  if (again.length) againH = '<div class="card"><div class="row" style="justify-content:space-between;align-items:center;gap:8px"><h3 style="color:#0f5c5a;margin:0">✓ في فرصتهم الثانية الآن (' + ar(again.length) + ')</h3><div class="row" style="gap:8px"><button class="b r" id="rtPdf" style="padding:7px 14px">كشف التواصل — PDF</button><button class="b l" id="rtCancel" style="padding:7px 14px">إلغاء الفرصة الثانية لهم</button></div></div><div class="msg" id="rtCMsg"></div>' +
     (function () { var to = again[0] && again[0].ownTo, left = to ? Math.floor((to - Date.now()) / 60000) : 9999, dur = +T.data.settings.durationMin || 0;
       var info = to ? '<div style="margin:8px 0;padding:9px 12px;border-radius:12px;background:#eef6f5;color:#0f5a55;font-size:13.5px;font-weight:600">موعدهم الحالي: يُغلق ' + esc(niceTime(to)) + ' — الباقي ' + (left >= 60 ? ar(Math.floor(left / 60)) + ' س ' + ar(left % 60) + ' د' : minAr(Math.max(0, left))) + '، ومدة الاختبار ' + minAr(dur) + '</div>' : '';
       return info + (to && left < dur ? '<div style="margin:8px 0;padding:10px 12px;border-radius:12px;background:#fbeceb;color:#b03a2e;font-size:13.5px;font-weight:600">تنبيه: الباقي على إغلاق الفرصة الثانية ' + minAr(Math.max(0, left)) + '، وهو أقل من مدة الاختبار (' + minAr(dur) + '). من يبدأ الآن سيُقطع وقته عند الإغلاق؛ مدّد الموعد بإعادة فتح الفرصة بوقت أطول.</div>' : ''); })() +
@@ -372,6 +372,17 @@ function vRetake() {
     try { localStorage.setItem('mihak_wa_' + st.acc + '_' + who, String(Date.now())); } catch (e) {}
     setTimeout(vRetake, 400);
   }; });
+  var rc = root.querySelector('#rtCancel'); if (rc) rc.onclick = function () {
+    var ids = again.filter(function (x) { return x.status !== 'جارٍ'; }).map(function (x) { return x.acc; }), run = again.length - ids.length;
+    if (!ids.length) { root.querySelector('#rtCMsg').innerHTML = '<span class="er">كلهم يختبرون الآن، فلا يُلغى لأحد منهم</span>'; return; }
+    if (!confirm('سيُلغى اختبار الفرصة الثانية لـ ' + ar(ids.length) + ' ' + (ids.length > 2 && ids.length < 11 ? 'طلاب' : 'طالبًا') + '، ويعود كل منهم إلى محاولته السابقة بدرجتها وإجاباتها كما كانت، ويُحذفون من قائمة الفرصة الثانية.' + (run ? '\n(' + ar(run) + ' يختبرون الآن لن يُلغى لهم)' : '') + '\n\nمتابعة؟')) return;
+    var btn = this, m = root.querySelector('#rtCMsg'); btn.disabled = true; btn.textContent = 'جارٍ الإلغاء…';
+    api({ action: 'tunretake', accounts: ids }).then(function (r) {
+      if (!r.ok) { m.innerHTML = '<span class="er">' + esc(r.err) + '</span>'; btn.disabled = false; btn.textContent = 'إلغاء الفرصة الثانية لهم'; return; }
+      m.innerHTML = '<span class="ok">أُعيد ' + ar(r.done) + ' ' + (r.done > 2 && r.done < 11 ? 'طلاب' : 'طالبًا') + ' إلى محاولتهم السابقة</span>' + (r.fail && r.fail.length ? '<br><span class="er">' + r.fail.map(esc).join('<br>') + '</span>' : '');
+      setTimeout(loadData, 1500);
+    }, function (e) { m.innerHTML = '<span class="er">' + esc(e.message || 'تعذّر الاتصال') + '</span>'; btn.disabled = false; btn.textContent = 'إلغاء الفرصة الثانية لهم'; });
+  };
   var rp = root.querySelector('#rtPdf'); if (rp) rp.onclick = function () {
     var b = this, t = b.textContent; b.disabled = true; b.textContent = 'جارٍ الإعداد…';
     Promise.resolve().then(function () { return retakePDF(again); }).catch(function (e) { alert(e.message || 'تعذّر إعداد الملف'); }).then(function () { b.disabled = false; b.textContent = t; });
