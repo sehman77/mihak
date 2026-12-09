@@ -1,7 +1,7 @@
 /* مِحك — لوحة المعلم */
 (function () {
 'use strict';
-var M = window.MIHAK, ar = M.ar, call = M.call;
+var M = window.MIHAK, call = M.call, ar = function (x) { return M.ar(String(x).replace(/(\d)\.(\d)/g, '$1٫$2')); };
 var T = { token: null, data: null, tab: 'home', cls: 'الكل', q: '', charts: [] };
 var LIBS = { chart: 'lib/chart.umd.js', pdf: 'lib/html2pdf.bundle.min.js', xlsx: 'lib/xlsx.core.min.js' };
 var loaded = {};
@@ -816,9 +816,10 @@ function fileTag() { return (T.cls === 'الكل' ? 'جميع الفصول' : T.
 function gradesPDF() {
   var arr = sorted(list()), st = stats(arr);
   var h = header('كشف الدرجات') + '<div class="kp avoid"><div><b>' + ar(arr.length) + '</b>طالبًا</div><div><b>' + ar(st.done) + '</b>أرسلوا</div><div><b>' + ar(st.mean) + '</b>المتوسط من ٢٠</div><div><b>' + ar(st.pass) + '٪</b>نسبة النجاح</div></div>' +
+    '<p style="font-size:12px;color:#4a5866;background:#f4f8f8;border-radius:8px;padding:8px 10px;margin:8px 0">طريقة الحساب: تُحوَّل الدرجة من ٦٨ إلى درجة من ٢٠ مع جبر الكسر إلى العدد الأعلى' + (+T.data.settings.gift ? '، ثم أُضيفت لكل طالب <b>هدية ' + ar(T.data.settings.gift) + ' ' + (+T.data.settings.gift === 1 ? 'درجة' : +T.data.settings.gift === 2 ? 'درجتين' : 'درجات') + '</b> بحيث لا تتجاوز الدرجة ٢٠، ويُهمل الزائد' : '') + '.</p>' +
     '<h2>الدرجات</h2><table><thead><tr><th>م</th><th>اسم الطالب</th><th>الفصل</th><th>الحالة</th><th>من ٦٨</th><th>من ٢٠</th></tr></thead><tbody>' +
     arr.map(function (s, i) { return '<tr><td>' + ar(i + 1) + '</td><td class="nm">' + esc(s.name) + '</td><td>' + esc(s.cls) + '</td><td>' + (s.inRetake ? '<b style="color:#8e44ad">فرصة ثانية</b>' : s.status === 'أُرسل' ? 'أدّى' : s.status === 'جارٍ' ? 'جارٍ' : '<b style="color:#c0392b">لم يختبر</b>') + '</td><td>' + (s.score === null ? '—' : ar(s.score)) + '</td><td><b>' + (s.s20 === null ? '—' : ar(s.s20)) + '</b></td></tr>'; }).join('') +
-    '</tbody></table><p style="font-size:11px;color:#6b7a89">الدرجة من ٢٠ = الدرجة من ٦٨ × ٢٠ ÷ ٦٨ مع جبر الكسر إلى العدد الأعلى' + (+T.data.settings.gift ? '، ثم أُضيفت هدية ' + ar(T.data.settings.gift) + ' بحد أقصى ٢٠' : '') + '.</p>' + footer();
+    '</tbody></table>' + footer();
   return makePDF(h, 'كشف الدرجات - ' + fileTag() + '.pdf');
 }
 function absentPDF() {
