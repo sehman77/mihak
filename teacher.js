@@ -353,7 +353,7 @@ function vRetake() {
     '<div class="grid2" style="margin-top:8px"><div><label>يُفتح من</label><input type="datetime-local" id="rtFrom" value="' + toLocal(T.rtFrom) + '"></div><div><label>ويُغلق في</label><input type="datetime-local" id="rtTo" value="' + toLocal(T.rtTo) + '"></div></div></div>' +
     '<!--AGAIN-->' +
     '<div class="card"><div class="row" style="justify-content:space-between;align-items:center"><h3 style="margin:0">الطلاب (' + ar(sent.length) + ')</h3><span><button class="b l" id="rtAll" style="padding:6px 12px">تحديد الكل</button> <button class="b l" id="rtNone" style="padding:6px 12px">إلغاء الكل</button></span></div>' +
-    (sent.length ? sent.map(function (s) { var b = bandOf(+s.s20); return '<label class="rt"><input type="checkbox" data-a="' + s.acc + '"' + (T.rtSel[s.acc] ? ' checked' : '') + '><span>' + esc(s.name) + ' <small>' + esc(s.cls) + (s.retake ? ' · سبق إعادة فتحه' : '') + '</small></span><small>' + ar(s.score) + '/٦٨</small><span class="s" style="background:' + b.c + '">' + ar(s.s20) + '</span></label>'; }).join('') : '<p style="color:#6b7a89">لا يوجد طلاب أرسلوا في هذا الاختيار.</p>') +
+    (sent.length ? sent.map(function (s) { var b = bandOf(+s.s20); return '<label class="rt"><input type="checkbox" data-a="' + s.acc + '"' + (T.rtSel[s.acc] ? ' checked' : '') + '><span>' + esc(s.name) + ' <small>' + esc(s.cls) + (s.retake ? ' · سبق إعادة فتحه' : '') + '</small></span><span class="s" style="background:' + b.c + ';min-width:74px;text-align:center">' + ar(s.s20) + ' من ٢٠</span></label>'; }).join('') : '<p style="color:#6b7a89">لا يوجد طلاب أرسلوا في هذا الاختيار.</p>') +
     '<div class="rtbar"><button class="b" id="rtGo" style="width:100%"' + (n ? '' : ' disabled') + '>افتح الفرصة الثانية لـ ' + ar(n) + ' ' + (n > 2 && n < 11 ? 'طلاب' : 'طالبًا') + '</button><div class="msg" id="rtMsg"></div></div></div>';
   h = h.replace('<!--AGAIN-->', againH);
   frame(h); bindChips();
@@ -818,7 +818,7 @@ function gradesPDF() {
   var h = header('كشف الدرجات') + '<div class="kp avoid"><div><b>' + ar(arr.length) + '</b>طالبًا</div><div><b>' + ar(st.done) + '</b>أرسلوا</div><div><b>' + ar(st.mean) + '</b>المتوسط من ٢٠</div><div><b>' + ar(st.pass) + '٪</b>نسبة النجاح</div></div>' +
     '<h2>الدرجات</h2><table><thead><tr><th>م</th><th>اسم الطالب</th><th>الفصل</th><th>الحالة</th><th>من ٦٨</th><th>من ٢٠</th></tr></thead><tbody>' +
     arr.map(function (s, i) { return '<tr><td>' + ar(i + 1) + '</td><td class="nm">' + esc(s.name) + '</td><td>' + esc(s.cls) + '</td><td>' + (s.inRetake ? '<b style="color:#8e44ad">فرصة ثانية</b>' : s.status === 'أُرسل' ? 'أدّى' : s.status === 'جارٍ' ? 'جارٍ' : '<b style="color:#c0392b">لم يختبر</b>') + '</td><td>' + (s.score === null ? '—' : ar(s.score)) + '</td><td><b>' + (s.s20 === null ? '—' : ar(s.s20)) + '</b></td></tr>'; }).join('') +
-    '</tbody></table><p style="font-size:11px;color:#6b7a89">الدرجة من ٢٠ = الدرجة من ٦٨ × ٢٠ ÷ ٦٨ مع جبر الكسر إلى العدد الأعلى.</p>' + footer();
+    '</tbody></table><p style="font-size:11px;color:#6b7a89">الدرجة من ٢٠ = الدرجة من ٦٨ × ٢٠ ÷ ٦٨ مع جبر الكسر إلى العدد الأعلى' + (+T.data.settings.gift ? '، ثم أُضيفت هدية ' + ar(T.data.settings.gift) + ' بحد أقصى ٢٠' : '') + '.</p>' + footer();
   return makePDF(h, 'كشف الدرجات - ' + fileTag() + '.pdf');
 }
 function absentPDF() {
