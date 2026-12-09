@@ -103,7 +103,7 @@ function $(s) { return root.querySelector(s); }
 function open() { root.classList.remove('hide'); document.body.style.overflow = 'hidden'; if (T.token) loadData(); else loginView(); }
 function close() { root.classList.add('hide'); document.body.style.overflow = ''; clearInterval(T.auto); }
 function frame(inner) {
-  var tabs = [['home', 'المتابعة'], ['settings', 'الإعدادات'], ['students', 'الطلاب'], ['questions', 'الأسئلة'], ['analysis', 'التحليل'], ['retake', 'الفرصة الثانية'], ['gift', 'هديتي'], ['export', 'التصدير'], ['guests', 'الضيوف'], ['log', 'السجل']];
+  var tabs = [['home', 'المتابعة'], ['settings', 'الإعدادات'], ['students', 'الطلاب'], ['questions', 'الأسئلة'], ['analysis', 'التحليل'], ['retake', 'الفرصة الثانية'], ['gift', 'خاص'], ['export', 'التصدير'], ['guests', 'الضيوف'], ['log', 'السجل']];
   root.innerHTML = '<div class="tb"><h2 class="gh">مِحك<span>.</span> لوحة المعلم</h2><span class="sp"></span><button class="x" id="tRef">تحديث</button><button class="x" id="tOut">خروج</button><button class="x" id="tClose">إغلاق ✕</button></div>' +
     '<div class="tabs">' + tabs.map(function (t) { return '<button data-t="' + t[0] + '" class="' + (T.tab === t[0] ? 'on' : '') + '">' + t[1] + '</button>'; }).join('') + '</div><main id="tMain">' + inner + '</main>';
   [].forEach.call(root.querySelectorAll('.tabs button'), function (b) { b.onclick = function () { T.tab = b.getAttribute('data-t'); render(); }; });
@@ -481,11 +481,11 @@ function vStudents() {
       var b = s.s20 === null ? null : bandOf(+s.s20);
       return '<div class="sc2 click" data-a="' + s.acc + '"><span class="n">' + ar(i + 1) + '</span><div class="m"><b>' + esc(s.name) + '</b><small>' + esc(s.cls) + ' · ' + badge(s) +
         (s.exits ? ' · خروج ' + ar(s.exits) : '') + (s.extra ? ' · +' + ar(s.extra) + ' د' : '') + '</small></div>' +
-        '<div class="g" style="' + (b ? 'background:' + b.bg + ';color:' + b.c : 'background:#f1f4f6;color:#9aa7b3') + '"><b>' + (s.s20 === null ? '—' : ar(s.s20)) + '</b><small>' + (s.score === null ? '' : ar(s.score) + '/٦٨') + '</small></div></div>';
+        '<div class="g" style="' + (b ? 'background:' + b.bg + ';color:' + b.c : 'background:#f1f4f6;color:#9aa7b3') + '"><b>' + (s.s20 === null ? '—' : ar(s.s20)) + '</b><small>من ٢٠</small></div></div>';
     }).join('') + '</div>' :
-    '<div class="tw"><table><tr><th>#</th><th>الاسم</th><th>الفصل</th><th>الحالة</th><th>من ٦٨</th><th>من ٢٠</th><th>خروج</th><th>إضافي</th></tr>' +
+    '<div class="tw"><table><tr><th>#</th><th>الاسم</th><th>الفصل</th><th>الحالة</th><th>من ٢٠</th><th>خروج</th><th>إضافي</th></tr>' +
     rows.map(function (s, i) {
-      return '<tr class="click" data-a="' + s.acc + '"><td>' + ar(i + 1) + '</td><td>' + esc(s.name) + '</td><td>' + esc(s.cls) + '</td><td>' + badge(s) + '</td><td>' + (s.score === null ? '—' : ar(s.score)) + '</td><td><b>' + (s.s20 === null ? '—' : ar(s.s20)) + '</b></td><td>' + ar(s.exits) + '</td><td>' + (s.extra ? ar(s.extra) + ' د' : '—') + '</td></tr>';
+      return '<tr class="click" data-a="' + s.acc + '"><td>' + ar(i + 1) + '</td><td>' + esc(s.name) + '</td><td>' + esc(s.cls) + '</td><td>' + badge(s) + '</td><td><b>' + (s.s20 === null ? '—' : ar(s.s20)) + '</b></td><td>' + ar(s.exits) + '</td><td>' + (s.extra ? ar(s.extra) + ' د' : '—') + '</td></tr>';
     }).join('') + '</table></div>') + '<p style="font-size:13px;color:#6b7a89;margin:8px 0 0">اضغط على أي طالب لتمديد وقته، أو إعادة فتح الاختبار له، أو تغيير رمزه، أو تنزيل تقريره.</p></div>';
   frame(h); bindChips(); bindRows();
   var q = $('#qS'); q.oninput = function () { T.q = q.value.trim(); var pos = q.selectionStart; vStudents(); var n = $('#qS'); n.focus(); n.setSelectionRange(pos, pos); };
@@ -497,7 +497,7 @@ function studentDrawer(acc) {
   var us = s.result ? unitStats([s]) : null;
   d.innerHTML = '<div class="in"><div class="row"><h3 style="margin:0;flex:1">' + esc(s.name) + '</h3><button class="b l" id="dX">✕</button></div>' +
     '<p style="margin:4px 0;color:#6b7a89;font-size:14px">' + esc(s.cls) + ' — <span dir="ltr">' + esc(s.acc) + '</span></p>' +
-    '<p style="margin:4px 0">' + badge(s) + ' ' + (s.s20 !== null ? ' الدرجة: <b>' + ar(s.s20) + '</b> من ٢٠ (' + ar(s.score) + ' من ٦٨)' : '') + '</p>' +
+    '<p style="margin:4px 0">' + badge(s) + ' ' + (s.s20 !== null ? ' الدرجة: <b>' + ar(s.s20) + '</b> من ٢٠' : '') + '</p>' +
     '<p style="margin:4px 0;font-size:14px;color:#6b7a89">البدء: ' + fmt(s.start) + ' — الإرسال: ' + fmt(s.sent) + ' — مرات الخروج: ' + ar(s.exits) + '</p>' +
     (us ? '<div class="card" style="margin-top:10px"><h3>إتقان الوحدات</h3><div class="bars">' + us.map(function (u) { return '<div class="bar"><span>' + esc(u.unit) + '</span><i><s style="width:' + u.pct + '%;background:' + (u.pct >= 50 ? BRAND : RED) + '"></s></i><b>' + ar(u.pct) + '٪</b></div>'; }).join('') + '</div><button class="b g" id="dRep" style="margin-top:12px;width:100%">تقرير الطالب PDF</button></div>' : '') +
     '<div class="card"><h3>تمديد الوقت</h3><div class="row"><button class="b l" data-m="5">٥ دقائق</button><button class="b l" data-m="10">١٠ دقائق</button><button class="b l" data-m="15">١٥ دقيقة</button><button class="b l" data-m="30">٣٠ دقيقة</button></div><p style="font-size:13px;color:#6b7a89;margin:6px 0 0">الإضافي الحالي: ' + ar(s.extra) + ' دقيقة</p></div>' +
@@ -583,7 +583,7 @@ var LET = ['أ', 'ب', 'ج', 'د', 'هـ'];
 function vQuestions() {
   T.bankCache = T.bankCache || {};
   var sel = T.qacc || '';
-  var opts = '<option value="">النموذج الأصلي — بترتيب س١ إلى س٦٨</option>';
+  var opts = '<option value="">النموذج الأصلي — بترتيب الأسئلة الأصلي</option>';
   classes().forEach(function (c) {
     opts += '<optgroup label="' + esc(c) + '">' + T.data.students.filter(function (s) { return s.cls === c; }).map(function (s) { return '<option value="' + s.acc + '"' + (s.acc === sel ? ' selected' : '') + '>' + esc(s.name) + (s.status !== 'لم يبدأ' ? ' — ' + esc(s.status) : '') + '</option>'; }).join('') + '</optgroup>';
   });
@@ -656,13 +656,22 @@ function vGift() {
     [].forEach.call(root.querySelectorAll('.gfq button'), function (b) { b.classList.toggle('on', +b.getAttribute('data-g') === g); });
   };
   frame('<style>.gfk{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}.gfk div{background:#f4f8f8;border-radius:14px;padding:12px;text-align:center}.gfk b{display:block;font-family:Graphik Arabic;font-size:22px;color:#0f5a55}.gfk span{font-size:13px;color:#6b7a89}.gfq{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.gfq button{min-width:52px;padding:10px 0;border-radius:12px;border:1.5px solid #cfe0de;background:#fff;font-family:Graphik Arabic;font-size:18px;cursor:pointer}.gfq button.on{background:#0f5a55;color:#fff;border-color:#0f5a55}.gfnow{display:inline-block;padding:6px 14px;border-radius:999px;font-size:14px;font-weight:600}</style>' +
+    '<div class="card" style="border:1.5px dashed #c9b27a"><h3 style="margin-top:0">خاص بالمعلم</h3><p style="margin:0;font-size:14px;color:#6b7a89">هذا التبويب لك وحدك، ولا يظهر شيء مما فيه في الملفات المصدَّرة ولا في بقية التبويبات؛ فهي تعرض الدرجة من ٢٠ فقط.</p>' +
+    '<div class="gfk" style="margin-top:12px"><div><b>' + ar(NQ) + '</b><span>عدد أسئلة الاختبار</span></div><div><b>' + ar(cur) + '</b><span>الهدية الحالية</span></div></div>' +
+    '<p style="margin:12px 0 0;font-size:14px">طريقة التحويل إلى ٢٠: الدرجة من ' + ar(NQ) + ' × ٢٠ ÷ ' + ar(NQ) + '، ويُجبر الكسر إلى العدد الأعلى' + (cur ? '، ثم تُضاف الهدية (' + ar(cur) + ') بحيث لا تتجاوز ٢٠' : '') + '.</p></div>' +
     '<div class="card"><h3 style="margin-top:0">هديتي</h3>' +
     '<p style="margin:0 0 6px"><span class="gfnow" style="' + (cur ? 'background:#e8f6ee;color:#1e8449' : 'background:#f1f3f5;color:#6b7a89') + '">' + (cur ? 'الهدية الحالية: ' + ar(cur) + ' ' + (cur === 1 ? 'درجة' : cur === 2 ? 'درجتان' : 'درجات') + ' لكل طالب' : 'لا توجد هدية حاليًا') + '</span></p>' +
     '<p style="font-size:14px;color:#6b7a89;margin:8px 0 0">تُضاف الدرجة إلى درجة كل طالب من ٢٠، ولا تتجاوز الدرجة النهائية ٢٠؛ فإن زادت قُبل منها ما يكمّل العشرين وأُهمل الباقي. وتشمل تلقائيًا من يرسل لاحقًا، ويمكن تغييرها أو إلغاؤها في أي وقت فتعود الدرجات الأصلية كما هي.</p>' +
     '<div class="gfq">' + [1, 2, 3, 4, 5].map(function (g) { return '<button data-g="' + g + '">' + ar(g) + '</button>'; }).join('') + '</div>' +
     '<div class="row" style="align-items:center;gap:8px"><label style="margin:0">أو درجة أخرى</label><input type="number" id="gfIn" min="0" max="20" step="1" value="' + val + '" style="width:90px;text-align:center"></div>' +
     '<div id="gfPrev" style="margin-top:12px"></div>' +
-    '<div class="row" style="margin-top:14px;gap:8px"><button class="b" id="gfGo" style="flex:1"></button>' + (cur ? '<button class="b l" id="gfOff">إلغاء الهدية</button>' : '') + '</div><div class="msg" id="gfMsg"></div></div>');
+    '<div class="row" style="margin-top:14px;gap:8px"><button class="b" id="gfGo" style="flex:1"></button>' + (cur ? '<button class="b l" id="gfOff">إلغاء الهدية</button>' : '') + '</div><div class="msg" id="gfMsg"></div></div>' +
+    '<div class="card"><div class="row" style="justify-content:space-between;align-items:center;gap:8px"><h3 style="margin:0">الكشف الداخلي</h3><button class="b r" id="gfPdf" style="padding:7px 14px">الكشف الداخلي — PDF</button></div>' +
+    '<div class="tw" style="margin-top:10px"><table><tr><th>#</th><th>الاسم</th><th>الفصل</th><th>من ' + ar(NQ) + '</th><th>من ٢٠ قبل الهدية</th><th>بعد الهدية</th></tr>' +
+    sorted(list()).map(function (s, i) { var has = s.score !== null && s.score !== undefined && s.score !== '' && +s.score >= 0, b0 = has ? base(s) : null;
+      return '<tr><td>' + ar(i + 1) + '</td><td>' + esc(s.name) + (s.inRetake ? ' <small style="color:#8e44ad">فرصة ثانية</small>' : '') + '</td><td>' + esc(s.cls) + '</td><td>' + (has ? ar(s.score) : '—') + '</td><td>' + (has ? ar(b0) : '—') + '</td><td><b>' + (has ? ar(Math.min(20, b0 + cur)) : '—') + '</b></td></tr>'; }).join('') +
+    '</table></div></div>');
+  root.querySelector('#gfPdf').onclick = function () { var b = this, t = b.textContent; b.disabled = true; b.textContent = 'جارٍ الإعداد…'; Promise.resolve().then(privatePDF).catch(function (e) { alert(e.message || 'تعذّر إعداد الملف'); }).then(function () { b.disabled = false; b.textContent = t; }); };
   var set = function (g) { g = Math.round(+g); if (isNaN(g)) g = 0; val = Math.max(0, Math.min(20, g)); T.giftDraft = val; var i = root.querySelector('#gfIn'); if (i && +i.value !== val) i.value = val; draw(); };
   [].forEach.call(root.querySelectorAll('.gfq button'), function (b) { b.onclick = function () { set(b.getAttribute('data-g')); }; });
   root.querySelector('#gfIn').oninput = function () { set(this.value); };
@@ -690,8 +699,8 @@ function vGuests() {
       if (!r.ok) return; T.guests = r.guests;
       var box = root.querySelector('#gList'); if (!box) return;
       if (!r.guests.length) { box.outerHTML = '<p id="gList" style="color:#6b7a89;margin:0">لا يوجد ضيوف بعد.</p>'; return; }
-      box.outerHTML = '<div id="gList" class="tw"><table><tr><th>الاسم</th><th>الصفة</th><th>الرمز</th><th>الحالة</th><th>من ٦٨</th><th>من ٢٠</th><th>إجراءات</th></tr>' + r.guests.map(function (g) {
-        return '<tr><td>' + esc(g.name) + (g.active ? '' : ' <span class="st n">موقوف</span>') + (waNum(g.phone) ? '<br><small style="color:#6b7a89;direction:ltr;display:inline-block">' + esc(String(g.phone).replace(/^'/, '')) + '</small>' : '') + '</td><td>' + esc(g.note || '—') + '</td><td style="direction:ltr;font-family:Graphik Arabic;letter-spacing:2px">' + esc(g.code) + '</td><td>' + badge(g) + '</td><td>' + (g.score === null ? '—' : ar(g.score)) + '</td><td><b>' + (g.s20 === null ? '—' : ar(g.s20)) + '</b></td>' +
+      box.outerHTML = '<div id="gList" class="tw"><table><tr><th>الاسم</th><th>الصفة</th><th>الرمز</th><th>الحالة</th><th>من ٢٠</th><th>إجراءات</th></tr>' + r.guests.map(function (g) {
+        return '<tr><td>' + esc(g.name) + (g.active ? '' : ' <span class="st n">موقوف</span>') + (waNum(g.phone) ? '<br><small style="color:#6b7a89;direction:ltr;display:inline-block">' + esc(String(g.phone).replace(/^'/, '')) + '</small>' : '') + '</td><td>' + esc(g.note || '—') + '</td><td style="direction:ltr;font-family:Graphik Arabic;letter-spacing:2px">' + esc(g.code) + '</td><td>' + badge(g) + '</td><td><b>' + (g.s20 === null ? '—' : ar(g.s20)) + '</b></td>' +
           '<td><div class="row" style="gap:4px;flex-wrap:nowrap"><button class="b ' + (waNum(g.phone) ? 'g' : 'l') + '" data-g="msg" data-c="' + g.code + '">' + (waNum(g.phone) ? 'واتساب' : 'الرسالة') + '</button>' + (g.status !== 'لم يبدأ' ? '<button class="b l" data-g="view" data-c="' + g.code + '">إجاباته</button>' : '') +
           '<button class="b l" data-g="toggle" data-c="' + g.code + '">' + (g.active ? 'إيقاف' : 'تفعيل') + '</button><button class="b l" data-g="reopen" data-c="' + g.code + '">إعادة</button><button class="b r" data-g="delete" data-c="' + g.code + '">حذف</button></div></td></tr>';
       }).join('') + '</table></div>';
@@ -813,12 +822,21 @@ function share(blob, name, type) {
 }
 function download(blob, name) { var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 4000); }
 function fileTag() { return (T.cls === 'الكل' ? 'جميع الفصول' : T.cls); }
+function privatePDF() {
+  var NQ = (T.data.bank && T.data.bank.length) || 68, cur = +(T.data.settings.gift || 0), arr = sorted(list());
+  var h = header('الكشف الداخلي — خاص بالمعلم') +
+    '<p style="font-size:12px;color:#4a5866;background:#f4f8f8;border-radius:8px;padding:8px 10px;margin:8px 0">عدد الأسئلة ' + ar(NQ) + '. تُحوَّل الدرجة من ' + ar(NQ) + ' إلى درجة من ٢٠ مع جبر الكسر إلى العدد الأعلى' + (cur ? '، ثم تُضاف الهدية (' + ar(cur) + ') بحيث لا تتجاوز ٢٠ ويُهمل الزائد' : '') + '.</p>' +
+    '<table><thead><tr><th>م</th><th>اسم الطالب</th><th>الفصل</th><th>من ' + ar(NQ) + '</th><th>من ٢٠ قبل الهدية</th><th>بعد الهدية</th></tr></thead><tbody>' +
+    arr.map(function (s, i) { var has = s.score !== null && s.score !== undefined && s.score !== '' && +s.score >= 0, b0 = has ? Math.ceil(+s.score * 20 / NQ) : null;
+      return '<tr><td>' + ar(i + 1) + '</td><td class="nm">' + esc(s.name) + '</td><td>' + esc(s.cls) + '</td><td>' + (has ? ar(s.score) : '—') + '</td><td>' + (has ? ar(b0) : '—') + '</td><td><b>' + (has ? ar(Math.min(20, b0 + cur)) : '—') + '</b></td></tr>'; }).join('') +
+    '</tbody></table>' + footer();
+  return makePDF(h, 'الكشف الداخلي - ' + fileTag() + '.pdf');
+}
 function gradesPDF() {
   var arr = sorted(list()), st = stats(arr);
   var h = header('كشف الدرجات') + '<div class="kp avoid"><div><b>' + ar(arr.length) + '</b>طالبًا</div><div><b>' + ar(st.done) + '</b>أرسلوا</div><div><b>' + ar(st.mean) + '</b>المتوسط من ٢٠</div><div><b>' + ar(st.pass) + '٪</b>نسبة النجاح</div></div>' +
-    '<p style="font-size:12px;color:#4a5866;background:#f4f8f8;border-radius:8px;padding:8px 10px;margin:8px 0">طريقة الحساب: تُحوَّل الدرجة من ٦٨ إلى درجة من ٢٠ مع جبر الكسر إلى العدد الأعلى' + (+T.data.settings.gift ? '، ثم أُضيفت لكل طالب <b>هدية ' + ar(T.data.settings.gift) + ' ' + (+T.data.settings.gift === 1 ? 'درجة' : +T.data.settings.gift === 2 ? 'درجتين' : 'درجات') + '</b> بحيث لا تتجاوز الدرجة ٢٠، ويُهمل الزائد' : '') + '.</p>' +
-    '<h2>الدرجات</h2><table><thead><tr><th>م</th><th>اسم الطالب</th><th>الفصل</th><th>الحالة</th><th>من ٦٨</th><th>من ٢٠</th></tr></thead><tbody>' +
-    arr.map(function (s, i) { return '<tr><td>' + ar(i + 1) + '</td><td class="nm">' + esc(s.name) + '</td><td>' + esc(s.cls) + '</td><td>' + (s.inRetake ? '<b style="color:#8e44ad">فرصة ثانية</b>' : s.status === 'أُرسل' ? 'أدّى' : s.status === 'جارٍ' ? 'جارٍ' : '<b style="color:#c0392b">لم يختبر</b>') + '</td><td>' + (s.score === null ? '—' : ar(s.score)) + '</td><td><b>' + (s.s20 === null ? '—' : ar(s.s20)) + '</b></td></tr>'; }).join('') +
+    '<h2>الدرجات</h2><table><thead><tr><th>م</th><th>اسم الطالب</th><th>الفصل</th><th>الحالة</th><th>من ٢٠</th></tr></thead><tbody>' +
+    arr.map(function (s, i) { return '<tr><td>' + ar(i + 1) + '</td><td class="nm">' + esc(s.name) + '</td><td>' + esc(s.cls) + '</td><td>' + (s.inRetake ? '<b style="color:#8e44ad">فرصة ثانية</b>' : s.status === 'أُرسل' ? 'أدّى' : s.status === 'جارٍ' ? 'جارٍ' : '<b style="color:#c0392b">لم يختبر</b>') + '</td><td><b>' + (s.s20 === null ? '—' : ar(s.s20)) + '</b></td></tr>'; }).join('') +
     '</tbody></table>' + footer();
   return makePDF(h, 'كشف الدرجات - ' + fileTag() + '.pdf');
 }
@@ -864,7 +882,7 @@ function analysisPDF() {
 function studentBlock(s) {
   var us = unitStats([s]), wrong = s.result ? s.result.detail.filter(function (d) { return !d[3]; }).map(function (d) { return d[0]; }).sort(function (a, b) { return a - b; }) : [];
   var strong = us.filter(function (u) { return u.pct >= 75; }).map(function (u) { return u.unit; }), weak = us.filter(function (u) { return u.pct < 50; }).map(function (u) { return u.unit; });
-  return '<div class="kp avoid"><div><b>' + (s.s20 === null ? '—' : ar(s.s20)) + '</b>من ٢٠</div><div><b>' + (s.score === null ? '—' : ar(s.score)) + '</b>من ٦٨</div><div><b>' + esc(s.cls) + '</b>الفصل</div><div><b>' + ar(s.exits) + '</b>مرات الخروج</div></div>' +
+  return '<div class="kp avoid"><div><b>' + (s.s20 === null ? '—' : ar(s.s20)) + '</b>من ٢٠</div><div><b>' + esc(s.cls) + '</b>الفصل</div><div><b>' + ar(s.exits) + '</b>مرات الخروج</div></div>' +
     '<h2>إتقان الوحدات</h2><table><thead><tr><th>الوحدة</th><th>الإتقان</th><th>المستوى</th></tr></thead><tbody>' + us.map(function (u) {
       return '<tr><td class="nm">' + esc(u.unit) + '</td><td><div style="height:10px;background:#eef1f4;border-radius:5px;overflow:hidden"><div style="height:10px;width:' + u.pct + '%;background:' + (u.pct >= 50 ? BRAND : RED) + '"></div></div></td><td>' + ar(u.pct) + '٪</td></tr>';
     }).join('') + '</tbody></table>' +
@@ -884,8 +902,8 @@ function allStudentsPDF() {
 function excel() {
   return lib('xlsx').then(function () {
     var arr = sorted(list()), wb = XLSX.utils.book_new();
-    var g = [['م', 'الاسم', 'الفصل', 'الحساب', 'الحالة', 'الدرجة من ٦٨', 'الدرجة من ٢٠', 'مرات الخروج', 'دقائق إضافية', 'وقت البدء', 'وقت الإرسال']].concat(arr.map(function (s, i) {
-      return [i + 1, s.name, s.cls, s.acc, s.status, s.score === null ? '' : s.score, s.s20 === null ? '' : s.s20, s.exits, s.extra, s.start ? new Date(s.start) : '', s.sent ? new Date(s.sent) : ''];
+    var g = [['م', 'الاسم', 'الفصل', 'الحساب', 'الحالة', 'الدرجة من ٢٠', 'مرات الخروج', 'دقائق إضافية', 'وقت البدء', 'وقت الإرسال']].concat(arr.map(function (s, i) {
+      return [i + 1, s.name, s.cls, s.acc, s.status, s.s20 === null ? '' : s.s20, s.exits, s.extra, s.start ? new Date(s.start) : '', s.sent ? new Date(s.sent) : ''];
     }));
     var ws = XLSX.utils.aoa_to_sheet(g, { cellDates: true }); ws['!cols'] = [{ wch: 5 }, { wch: 34 }, { wch: 11 }, { wch: 28 }, { wch: 10 }, { wch: 12 }, { wch: 12 }, { wch: 11 }, { wch: 12 }, { wch: 18 }, { wch: 18 }];
     XLSX.utils.book_append_sheet(wb, ws, 'الدرجات');
