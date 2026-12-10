@@ -65,6 +65,18 @@ label{display:block;font-size:14px;color:var(--muted);margin:12px 0 4px}
 .inv .rows div{display:flex;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line);font-size:15px}.inv .rows div:last-child{border-bottom:0}
 .inv .rows span{color:var(--muted);min-width:62px}.inv .rows b{font-weight:600}
 .inv .state{text-align:center;border-radius:14px;padding:10px;margin:10px 0;font-family:'Graphik Arabic';font-weight:600}
+.res .sec{margin:18px 0 6px;font-family:'Graphik Arabic';font-weight:700;font-size:17px;color:var(--brand)}
+.res .two{display:grid;grid-template-columns:1fr 2px 1fr;gap:10px;align-items:start}.res .two>i{background:linear-gradient(var(--brand),var(--gold));border-radius:2px;align-self:stretch;opacity:.55}
+.res .two h4{margin:0 0 6px;font-size:13.5px;color:var(--muted);font-weight:600;text-align:center}
+.res .hq{font-size:13.5px;padding:7px 8px;border-radius:10px;background:#f6f8f9;margin-bottom:6px;line-height:1.5}.res .hq b{font-family:'Graphik Arabic'}
+.res .rbar{height:9px;border-radius:6px;background:#edf1f3;overflow:hidden;margin-top:3px}.res .rbar s{display:block;height:100%;border-radius:6px}
+.res .qrow{display:grid;grid-template-columns:62px 1fr 2px 1fr 22px;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line);font-size:12.5px}
+.res .qrow>i{background:linear-gradient(var(--brand),var(--gold));opacity:.45;align-self:stretch;border-radius:2px}
+.res .qrow .lb{line-height:1.25}.res .qrow .lb b{font-family:'Graphik Arabic';font-size:14px;display:block}.res .qrow small{color:var(--muted);font-size:11px}
+.res .mk{font-family:'Graphik Arabic';font-weight:700;text-align:center}.res .ok{color:#1e8449}.res .no{color:#c0392b}.res .na{color:#9aa7b3}
+.res .ur{padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}.res .ur .l{display:flex;justify-content:space-between;gap:8px}
+.res .ur .lg{display:grid;grid-template-columns:54px 1fr 40px;gap:6px;align-items:center;font-size:12px;color:var(--muted);margin-top:3px}
+.res .chips span{display:inline-block;background:#fbeceb;color:#b03a2e;border-radius:999px;padding:3px 10px;margin:3px;font-size:13px}
 .inv .sign{margin:16px 0 6px;text-align:left;color:var(--ink);font-size:15px;line-height:1.7}.inv .sign b{font-family:'Graphik Arabic'}
 
 .thanks .top{padding:34px 24px 30px}
@@ -148,6 +160,7 @@ body.inexam #tBtn{display:none}
 
 <!-- ١) الدخول -->
 <!-- ٠) كبسولة الدعوة للفرصة الثانية -->
+<section class="screen hide" id="sResult"><div class="capsule inv res" id="resBox"></div></section>
 <section class="screen hide" id="sInvite"><div class="capsule inv" id="invBox"><div class="body" style="text-align:center;padding:40px 20px"><div class="spin"></div></div></div></section>
 
 <section class="screen" id="sLogin">
@@ -247,7 +260,7 @@ var API='https://script.google.com/macros/s/AKfycbxkDoCB2syR1p3Ai9eWmDExLVmofuGG
 var CH=23, AR='٠١٢٣٤٥٦٧٨٩', L=['أ','ب','ج','د','هـ'];
 function ar(x){return String(x).replace(/[0-9]/g,function(d){return AR[+d];});}
 function $(id){return document.getElementById(id);}
-function show(id){['sInvite','sLogin','sWelcome','exam','sThanks'].forEach(function(s){$(s).classList.toggle('hide',s!==id);});document.body.classList.toggle('inexam',id==='exam');}
+function show(id){['sResult','sInvite','sLogin','sWelcome','exam','sThanks'].forEach(function(s){$(s).classList.toggle('hide',s!==id);});document.body.classList.toggle('inexam',id==='exam');}
 function call(body,tries,n){
   tries=tries||6;n=n||0;
   var again=function(){var wait=Math.min(8000,900*Math.pow(1.8,n))+Math.random()*900;return new Promise(function(ok){setTimeout(ok,wait);}).then(function(){return call(body,tries-1,n+1);});};
@@ -275,6 +288,42 @@ function arDec(x){ var o='',i=0; x=String(x||''); while(i<x.length){ var c=x[i];
 function invShort(c){ try{ var f=String(c).split('~'); if(f.length<10) return null; var exp=parseInt(f[2],36);
   return { who:/^(g|s|b)$/.test(f[0])?f[0]:'s', k:'I:'+f[1]+'~'+exp+'~'+f[3],
     data:{ok:true,name:arDec(f[4]),guardian:arDec(f[5]),prev:{s20:f[6]===''?null:+f[6]},from:parseInt(f[7],36)*60000,to:parseInt(f[8],36)*60000,durationMin:+f[9],cls:f[10]?'الثاني '+arDec(f[10]):'',acc:f[1],status:'',retake:true} }; }catch(e){ return null; } }
+function pctC(p){ return p>=70?'#2e9e63':p>=40?'#e0a23b':'#d0533f'; }
+function showResults(R,el){
+  if(!el){ show('sResult'); var tb=document.getElementById('tBtn'); if(tb) tb.style.display='none'; }
+  var P=function(a){ return a&&a[1]?Math.round(100*a[0]/a[1]):null; }, pos={}, mine={};
+  (R.mine||[]).forEach(function(m){ pos[m[1]]=m[0]; mine[m[1]]=m; });
+  var mk=function(id){ var m=mine[id]; if(!m) return ''; return m[3]?'<span class="mk ok">✓</span>':(m[4]?'<span class="mk no">✗</span>':'<span class="mk na">—</span>'); };
+  var bar=function(p){ return p===null?'<div class="rbar"></div>':'<div class="rbar"><s style="width:'+p+'%;background:'+pctC(p)+'"></s></div>'; };
+  var hard=function(g){ return Object.keys(g.q||{}).filter(function(id){return pos[id];}).map(function(id){return {id:id,p:P(g.q[id])};}).sort(function(a,b){return a.p-b.p;}).slice(0,5); };
+  var hlist=function(arr){ return arr.map(function(h){ var m=mine[h.id]; return '<div class="hq">'+mk(h.id)+' <b>س'+ar(pos[h.id])+'</b> · '+esc(m?m[2]:'')+'<br><small style="color:var(--muted)">أجاب عنه صحيحًا '+ar(h.p)+'٪</small></div>'; }).join('')||'<p style="color:var(--muted);font-size:13px">—</p>'; };
+  var sc=R.s20, band=sc>=18?['#e8f6ee','#1e8449']:sc>=15?['#eef6f5','#0f5a55']:sc>=12?['#fff4e0','#8a5a00']:['#fbeceb','#b03a2e'];
+  var units={}; (R.mine||[]).forEach(function(m){ var u=units[m[2]]||(units[m[2]]=[0,0]); u[0]+=m[3]; u[1]++; });
+  var wrong=(R.mine||[]).filter(function(m){return !m[3];});
+  var h='<div class="top"><span class="school">متوسطة بدر الكبرى</span><h2>نتيجتك</h2><p>اختبار الفترة الثانية · الرياضيات · '+esc(R.cls)+'</p></div><div class="body">'+
+    '<p class="to">ابني الطالب/ '+esc(R.name)+' وفقك الله</p>'+
+    '<div class="score" style="background:'+band[0]+';border-color:transparent"><b style="color:'+band[1]+'">'+(sc===null||sc===undefined?'—':ar(sc))+'</b><div><strong style="font-family:Graphik Arabic">من ٢٠</strong><small>درجتك في اختبار الفترة الثانية لمادة الرياضيات</small></div></div>'+
+    '<div class="rows"><div><span>دخلت</span><b>'+(R.start?invTime(R.start):'—')+'</b></div><div><span>أرسلت</span><b>'+(R.sent?invTime(R.sent):'—')+'</b></div><div><span>المحاولات</span><b>'+ar(R.attempts||1)+'</b></div></div>';
+  if((R.mine||[]).length){
+    h+='<div class="sec">إتقان الوحدات</div><p style="margin:0;color:var(--muted);font-size:13px">نسبتك، ثم نسبة فصلك، ثم نسبة جميع الطلاب</p>'+
+      Object.keys(units).map(function(u){ var me=P(units[u]), c=P((R.cls_.u||{})[u]), a=P((R.all.u||{})[u]);
+        return '<div class="ur"><div class="l"><b>'+esc(u)+'</b><b style="color:'+pctC(me)+'">'+ar(me)+'٪</b></div>'+
+          '<div class="lg"><span>أنت</span>'+bar(me)+'<span>'+ar(me)+'٪</span></div><div class="lg"><span>فصلك</span>'+bar(c)+'<span>'+(c===null?'—':ar(c)+'٪')+'</span></div><div class="lg"><span>الجميع</span>'+bar(a)+'<span>'+(a===null?'—':ar(a)+'٪')+'</span></div></div>'; }).join('');
+    h+='<div class="sec">أصعب الأسئلة</div><div class="two"><div><h4>في فصلك</h4>'+hlist(hard(R.cls_))+'</div><i></i><div><h4>عند جميع الطلاب</h4>'+hlist(hard(R.all))+'</div></div>';
+    h+='<div class="sec">نسب الإجابة الصحيحة لكل سؤال</div><p style="margin:0 0 4px;color:var(--muted);font-size:13px">الأسئلة بترتيب اختبارك، وبجانب كل سؤال علامة إجابتك</p>'+
+      '<div class="qrow" style="font-weight:700;color:var(--muted)"><span>السؤال</span><span style="text-align:center">فصلك</span><i></i><span style="text-align:center">الجميع</span><span></span></div>'+
+      (R.mine||[]).map(function(m){ var c=P((R.cls_.q||{})[m[1]]), a=P((R.all.q||{})[m[1]]);
+        return '<div class="qrow"><div class="lb"><b>س'+ar(m[0])+'</b><small>'+esc(m[2])+'</small></div><div>'+bar(c)+'<small>'+(c===null?'—':ar(c)+'٪')+'</small></div><i></i><div>'+bar(a)+'<small>'+(a===null?'—':ar(a)+'٪')+'</small></div>'+mk(m[1])+'</div>'; }).join('');
+    h+='<div class="sec">الأسئلة التي لم تُوفَّق فيها</div>'+(wrong.length?'<div class="chips">'+wrong.map(function(m){return '<span>س'+ar(m[0])+' · '+esc(m[2])+'</span>';}).join('')+'</div>':'<p style="color:#1e8449">أجبت عن جميع الأسئلة إجابة صحيحة، بارك الله فيك.</p>');
+  }
+  h+='<p style="text-align:center;color:var(--muted);font-size:14px;margin:16px 0 0">راجع ما فاتك، واستعن بالله، وأنت أهل للتفوق بإذن الله تعالى.</p><div class="sign">معلم المادة/ <b>محمد آل سحمان</b><br>متوسطة بدر الكبرى</div>'+
+    (el?'':'<button class="btn" id="resOut" style="margin:10px 0 12px">خروج</button>')+'</div>';
+  if(el){ el.innerHTML='<div class="capsule inv res">'+h+'</div>'; return; }
+  $('resBox').innerHTML=h;
+  $('resOut').onclick=function(){ var tb2=document.getElementById('tBtn'); if(tb2) tb2.style.display=''; show('sLogin'); };
+  window.scrollTo(0,0);
+}
+window.MIHAK.showResults=showResults;
 function invDec(h){ try{ var m=/(?:^|[#&])d=([^&]+)/.exec(h||''); if(!m) return null; var b=m[1].replace(/-/g,'+').replace(/_/g,'/'); while(b.length%4) b+='='; var bin=atob(b), u=new Uint8Array(bin.length); for(var i=0;i<bin.length;i++) u[i]=bin.charCodeAt(i); var a=JSON.parse(new TextDecoder().decode(u)); return {ok:true,name:a[0],cls:a[1],guardian:a[2],prev:{s20:a[3]},from:a[4],to:a[5],durationMin:a[6],acc:a[7],status:'',retake:true}; }catch(e){ return null; } }
 function invState(r){ var now=Date.now();
   if(r.status==='أُرسل'&&r.retake) return ['تم أداء الفرصة الثانية بحمد الله، واعتُمدت الدرجة الأعلى','background:#e8f6ee;color:#1e8449'];
@@ -316,7 +365,7 @@ setTimeout(function(){ try{ var q=new URLSearchParams(location.search), k=q.get(
 
 $('tBtn').onclick=function(){
   if(window.MIHAK_T) return window.MIHAK_T.open();
-  var sc=document.createElement('script');sc.src='teacher.js?v=35';sc.onload=function(){window.MIHAK_T.open();};document.head.appendChild(sc);
+  var sc=document.createElement('script');sc.src='teacher.js?v=36';sc.onload=function(){window.MIHAK_T.open();};document.head.appendChild(sc);
 };
 var S={token:null,name:'',cls:'',acc:'',total:0,items:[],answers:[],pending:{},cur:0,deadline:0,skew:0,exits:0,maxExits:3,done:false,loadingFrom:{}};
 try{ var saved=JSON.parse(sessionStorage.getItem('mihak')||'null'); if(saved&&saved.token){ S.token=saved.token;S.name=saved.name;S.cls=saved.cls;S.acc=saved.acc;S.exam=saved.exam;S.guest=saved.guest;S.pin=saved.pin; } }catch(e){}
@@ -348,7 +397,7 @@ $('loginForm').addEventListener('submit',function(ev){
   $('loginBtn').disabled=true;$('loginMsg').textContent='';$('loginBtn').textContent='جارٍ التحقق…';
   call({action:'login',account:acc,pin:pin}).then(function(r){
     $('loginBtn').disabled=false;$('loginBtn').textContent='دخول';
-    if(!r.ok){$('loginMsg').textContent=r.err||'تعذّر الدخول';return;}
+    if(!r.ok){ if(r.done&&r.results) return showResults(r.results); $('loginMsg').textContent=r.err||'تعذّر الدخول';return;}
     S.token=r.token;S.name=r.name;S.cls=r.cls;S.acc=acc.indexOf('@')<0?acc+'@asrb.moe.gov.sa':acc;S.pin=pin;S.exam=r.exam;S.maxExits=r.exam.maxExits||3;
     persist();
     if(r.status==='جارٍ'){ startExam(); } else welcome();

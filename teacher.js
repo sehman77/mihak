@@ -454,7 +454,9 @@ function runningTable() {
 }
 function vSettings() {
   var c = T.data.settings;
-  var h = '<div class="card"><h3>موعد الاختبار ومدته</h3>' +
+  var h = '<div class="card"><h3>كبسولة النتائج للطلاب</h3><p style="margin:0 0 10px;font-size:14px;color:#6b7a89">عند إظهارها يرى كل طالب أرسل اختباره، إذا دخل بحسابه ورمزه، كبسولة فيها درجته من ٢٠ ووقت دخوله وعدد محاولاته، وإتقانه للوحدات، وأصعب الأسئلة ونسب الإجابة لكل سؤال مقارنة بفصله وبجميع الطلاب، والأسئلة التي لم يُوفَّق فيها.</p>' +
+    '<div class="row" style="align-items:center;gap:10px"><span class="st" style="' + (c.showResults ? 'background:#e8f6ee;color:#1e8449' : 'background:#f1f3f5;color:#6b7a89') + '">' + (c.showResults ? 'ظاهرة للطلاب الآن' : 'مخفية عن الطلاب') + '</span><button class="b' + (c.showResults ? ' l' : '') + '" id="sRes">' + (c.showResults ? 'إخفاء النتائج' : 'إظهار النتائج للطلاب') + '</button></div><div class="msg" id="sResMsg"></div></div>' +
+    '<div class="card"><h3>موعد الاختبار ومدته</h3>' +
     '<label>عنوان الاختبار</label><input id="sTitle" value="' + esc(c.examTitle) + '">' +
     '<div class="grid2"><div><label>يبدأ من</label><input type="datetime-local" id="sStart" value="' + toLocal(c.startAt) + '"></div>' +
     '<div><label>ينتهي في (آخر وقت للدخول والإرسال)</label><input type="datetime-local" id="sEnd" value="' + toLocal(c.endAt) + '"></div></div>' +
@@ -463,6 +465,9 @@ function vSettings() {
     '<p class="note" style="margin-top:12px">للفتح والإغلاق التلقائي: حدّد «يبدأ من» و«ينتهي في» واجعل الحالة «مفتوح»؛ فلا يدخل أحد قبل البداية، ويُغلق الاختبار عند النهاية وتُرسل إجابات من لم يرسل تلقائيًا. يبدأ وقت كل طالب لحظة ضغطه «ابدأ الاختبار»، ولا يتجاوز وقت الانتهاء العام. الطالب الذي تمدّد له يُضاف وقته إلى المدة وإلى وقت الانتهاء.</p>' +
     '<div class="row"><button class="b" id="sSave">حفظ الإعدادات</button></div><div class="msg" id="sMsg"></div></div>';
   frame(h);
+  root.querySelector('#sRes').onclick = function () { var on = !T.data.settings.showResults, b = this;
+    if (!confirm(on ? 'سيرى كل طالب أرسل اختباره كبسولة نتيجته عند دخوله. متابعة؟' : 'ستُخفى كبسولة النتائج عن الطلاب. متابعة؟')) return;
+    b.disabled = true; api({ action: 'tshowres', on: on }).then(function (r) { if (!r.ok) { root.querySelector('#sResMsg').innerHTML = '<span class="er">' + esc(r.err) + '</span>'; b.disabled = false; return; } T.data.settings.showResults = on; render(); }, function (e) { root.querySelector('#sResMsg').innerHTML = '<span class="er">' + esc(e.message) + '</span>'; b.disabled = false; }); };
   $('#sSave').onclick = function () {
     var x = { examTitle: $('#sTitle').value.trim(), startAt: fromLocal($('#sStart').value), endAt: fromLocal($('#sEnd').value), durationMin: +$('#sDur').value, isOpen: $('#sOpen').value === '1' };
     if (x.startAt && x.endAt && x.endAt <= x.startAt) { $('#sMsg').innerHTML = '<span class="er">وقت الانتهاء يجب أن يكون بعد وقت البدء</span>'; return; }
@@ -499,7 +504,7 @@ function studentDrawer(acc) {
     '<p style="margin:4px 0;color:#6b7a89;font-size:14px">' + esc(s.cls) + ' — <span dir="ltr">' + esc(s.acc) + '</span></p>' +
     '<p style="margin:4px 0">' + badge(s) + ' ' + (s.s20 !== null ? ' الدرجة: <b>' + ar(s.s20) + '</b> من ٢٠' : '') + '</p>' +
     '<p style="margin:4px 0;font-size:14px;color:#6b7a89">البدء: ' + fmt(s.start) + ' — الإرسال: ' + fmt(s.sent) + ' — مرات الخروج: ' + ar(s.exits) + '</p>' +
-    (us ? '<div class="card" style="margin-top:10px"><h3>إتقان الوحدات</h3><div class="bars">' + us.map(function (u) { return '<div class="bar"><span>' + esc(u.unit) + '</span><i><s style="width:' + u.pct + '%;background:' + (u.pct >= 50 ? BRAND : RED) + '"></s></i><b>' + ar(u.pct) + '٪</b></div>'; }).join('') + '</div><button class="b g" id="dRep" style="margin-top:12px;width:100%">تقرير الطالب PDF</button></div>' : '') +
+    (us ? '<div class="card" style="margin-top:10px"><h3>إتقان الوحدات</h3><div class="bars">' + us.map(function (u) { return '<div class="bar"><span>' + esc(u.unit) + '</span><i><s style="width:' + u.pct + '%;background:' + (u.pct >= 50 ? BRAND : RED) + '"></s></i><b>' + ar(u.pct) + '٪</b></div>'; }).join('') + '</div><button class="b g" id="dRep" style="margin-top:12px;width:100%">تقرير الطالب PDF</button><button class="b" id="dCap" style="margin-top:8px;width:100%">معاينة كبسولة نتيجته</button></div>' : '') +
     '<div class="card"><h3>تمديد الوقت</h3><div class="row"><button class="b l" data-m="5">٥ دقائق</button><button class="b l" data-m="10">١٠ دقائق</button><button class="b l" data-m="15">١٥ دقيقة</button><button class="b l" data-m="30">٣٠ دقيقة</button></div><p style="font-size:13px;color:#6b7a89;margin:6px 0 0">الإضافي الحالي: ' + ar(s.extra) + ' دقيقة</p></div>' +
     '<div class="card"><h3>فتح خاص (لغائب أو معذور)</h3><label>من</label><input type="datetime-local" id="dFrom" value="' + toLocal(s.ownFrom) + '"><label>إلى</label><input type="datetime-local" id="dTo" value="' + toLocal(s.ownTo) + '">' +
     '<div class="row" style="margin-top:10px"><button class="b" id="dWin">حفظ الفتح الخاص</button><button class="b l" id="dWinClr">إلغاؤه</button></div></div>' +
@@ -523,6 +528,11 @@ function studentDrawer(acc) {
   if (d.querySelector('#dResume')) d.querySelector('#dResume').onclick = function () { act({ op: 'resume' }, 'أُعيد الطالب إلى اختباره', 'سيعود الطالب إلى اختباره بإجاباته السابقة، وتُلغى درجته الحالية حتى يرسل من جديد. متابعة؟'); };
   d.querySelector('#dPinSave').onclick = function () { var p = d.querySelector('#dPin').value.replace(/\D/g, ''); if (p.length !== 4) return msg('الرمز أربعة أرقام'); act({ op: 'pin', pin: p }, 'حُفظ الرمز الجديد'); };
   if (d.querySelector('#dRep')) d.querySelector('#dRep').onclick = function () { studentPDF(s); };
+  if (d.querySelector('#dCap')) d.querySelector('#dCap').onclick = function () { var b = this; b.disabled = true; b.textContent = 'جارٍ التحميل…';
+    api({ action: 'tresult', acc: s.acc }).then(function (r) { b.disabled = false; b.textContent = 'معاينة كبسولة نتيجته'; if (!r.ok) return msg(r.err);
+      var o = document.createElement('div'); o.style.cssText = 'position:fixed;inset:0;z-index:100000;background:rgba(10,30,30,.55);overflow:auto;padding:16px 10px;direction:rtl';
+      o.innerHTML = '<div style="max-width:560px;margin:0 auto"><button id="capX" style="margin:0 0 10px;padding:9px 16px;border:0;border-radius:12px;background:#fff;color:#0f5a55;font:600 15px Graphik Arabic,system-ui;cursor:pointer">إغلاق المعاينة ×</button><div id="capBox"></div></div>'; document.body.appendChild(o);
+      o.querySelector('#capX').onclick = function () { o.remove(); }; M.showResults(r.results, o.querySelector('#capBox')); }, function (e) { b.disabled = false; b.textContent = 'معاينة كبسولة نتيجته'; msg(e.message); }); };
 }
 function vAnalysis() {
   var arr = list(), st = stats(arr);
