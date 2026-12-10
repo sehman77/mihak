@@ -103,7 +103,7 @@ function $(s) { return root.querySelector(s); }
 function open() { root.classList.remove('hide'); document.body.style.overflow = 'hidden'; if (T.token) loadData(); else loginView(); }
 function close() { root.classList.add('hide'); document.body.style.overflow = ''; clearInterval(T.auto); }
 function frame(inner) {
-  var tabs = [['home', 'المتابعة'], ['settings', 'الإعدادات'], ['students', 'الطلاب'], ['questions', 'الأسئلة'], ['analysis', 'التحليل'], ['retake', 'الفرصة الثانية'], ['gift', 'خاص'], ['export', 'التصدير'], ['guests', 'الضيوف'], ['log', 'السجل']];
+  var tabs = [['home', 'المتابعة'], ['settings', 'الإعدادات'], ['students', 'الطلاب'], ['questions', 'الأسئلة'], ['analysis', 'التحليل'], ['retake', 'الفرصة الثانية'], ['gift', 'خاص'], ['comments', 'التعليقات' + (newCom() ? ' (' + ar(newCom()) + ')' : '')], ['export', 'التصدير'], ['guests', 'الضيوف'], ['log', 'السجل']];
   root.innerHTML = '<div class="tb"><h2 class="gh">مِحك<span>.</span> لوحة المعلم</h2><span class="sp"></span><button class="x" id="tRef">تحديث</button><button class="x" id="tOut">خروج</button><button class="x" id="tClose">إغلاق ✕</button></div>' +
     '<div class="tabs">' + tabs.map(function (t) { return '<button data-t="' + t[0] + '" class="' + (T.tab === t[0] ? 'on' : '') + '">' + t[1] + '</button>'; }).join('') + '</div><main id="tMain">' + inner + '</main>';
   [].forEach.call(root.querySelectorAll('.tabs button'), function (b) { b.onclick = function () { T.tab = b.getAttribute('data-t'); render(); }; });
@@ -153,8 +153,35 @@ function loadData() {
     if (T.data) diffAlerts(T.data.students, r.students);
     T.data = r; T.bankUnit = {}; r.bank.forEach(function (b) { T.bankUnit[b.id] = b.unit; });
     T.units = []; r.bank.slice().sort(function (a, b) { return a.id - b.id; }).forEach(function (b) { if (T.units.indexOf(b.unit) < 0) T.units.push(b.unit); });
-    render();
+    render(); loadComments();
   }).catch(function (e) { if (e.message !== 'session') loginView('تعذّر الاتصال'); });
+}
+
+/* ---------- تعليقات الطلاب وأولياء الأمور ---------- */
+function seenCom() { try { return +localStorage.getItem('mihak_cseen') || 0; } catch (e) { return 0; } }
+function newCom() { var s = seenCom(); return (T.comments || []).filter(function (c) { return c.t > s; }).length; }
+function loadComments() {
+  return api({ action: 'tcomments' }).then(function (r) { if (!r || !r.ok) return;
+    var old = T.comments, before = old ? old.length : -1; T.comments = r.items;
+    if (old && r.items.length > before) r.items.slice(0, r.items.length - before).forEach(function (c) { pushAlert('تعليق جديد من ' + c.by + ' ' + c.name, '#8e44ad'); });
+    if (T.tab === 'comments') { try { localStorage.setItem('mihak_cseen', String(Date.now())); } catch (e) {} }
+    var tb = root.querySelector('.tabs button[data-t="comments"]'); if (tb) tb.textContent = 'التعليقات' + (newCom() ? ' (' + ar(newCom()) + ')' : '');
+    if (T.tab === 'comments' && root.querySelector('#cmList')) render();
+  }).catch(function () {});
+}
+function vComments() {
+  var items = T.comments, seen = seenCom();
+  try { localStorage.setItem('mihak_cseen', String(Date.now())); } catch (e) {}
+  if (!items) { frame('<div class="card"><div class="loading"><div class="spin"></div>جارٍ تحميل التعليقات…</div></div>'); loadComments(); return; }
+  var arr = items.filter(function (c) { return T.cls === 'الكل' || c.cls === T.cls; });
+  frame(chips() + '<div class="card" id="cmList"><h3 style="margin-top:0">تعليقات الطلاب وأولياء الأمور (' + ar(arr.length) + ')</h3>' +
+    '<p style="margin:0 0 10px;font-size:13.5px;color:#6b7a89">تصل من مربع «رسالتك للمعلم» أسفل كبسولة النتائج، وهي لك وحدك.</p>' +
+    (arr.length ? arr.map(function (c) { var nw = c.t > seen;
+      return '<div style="border:1px solid ' + (nw ? '#d7b8e6' : '#e3e9ee') + ';background:' + (nw ? '#faf5fd' : '#fff') + ';border-radius:14px;padding:12px 14px;margin-bottom:10px">' +
+        '<div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><b>' + esc(c.name) + ' <small style="color:#6b7a89;font-weight:400">' + esc(c.cls) + '</small></b><span class="st" style="background:' + (c.by === 'ولي الأمر' ? '#e8f0fb;color:#2471a3' : '#eef6f5;color:#0f5a55') + '">' + esc(c.by) + '</span></div>' +
+        '<p style="margin:8px 0 6px;white-space:pre-wrap;line-height:1.8">' + esc(c.text) + '</p><small style="color:#9aa7b3">' + esc(fmt(c.t)) + (nw ? ' · <b style="color:#8e44ad">جديد</b>' : '') + '</small></div>'; }).join('') :
+      '<p style="color:#6b7a89">لا توجد تعليقات حتى الآن.</p>') + '</div>');
+  bindChips();
 }
 
 /* ---------- تنبيهات الفرصة الثانية ---------- */
@@ -184,6 +211,7 @@ function startWatch() {
   if (T.watch) return;
   T.watch = setInterval(function () {
     if (!T.data || !T.token || root.classList.contains('hide')) return;
+    loadComments();
     var active = T.data.students.some(function (s) { return s.retake > 0 && s.status !== 'أُرسل'; }); if (!active) return;
     if (T.tab === 'home') return; /* المتابعة تتحدث وحدها */
     if (T.tab === 'retake') { var ae = document.activeElement; if (ae && /INPUT|SELECT|TEXTAREA/.test(ae.tagName) && root.contains(ae)) return; loadData(); return; }
@@ -222,7 +250,7 @@ function bindChips() { [].forEach.call(root.querySelectorAll('.chips button'), f
 function render() {
   T.charts.forEach(function (c) { c.destroy(); }); T.charts = [];
   clearInterval(T.auto);
-  var f = { home: vHome, settings: vSettings, students: vStudents, questions: vQuestions, analysis: vAnalysis, retake: vRetake, gift: vGift, export: vExport, guests: vGuests, log: vLog }[T.tab];
+  var f = { home: vHome, settings: vSettings, students: vStudents, questions: vQuestions, analysis: vAnalysis, retake: vRetake, gift: vGift, comments: vComments, export: vExport, guests: vGuests, log: vLog }[T.tab];
   f();
 }
 

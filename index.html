@@ -77,6 +77,7 @@ label{display:block;font-size:14px;color:var(--muted);margin:12px 0 4px}
 .res .ur{padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}.res .ur .l{display:flex;justify-content:space-between;gap:8px}
 .res .ur .lg{display:grid;grid-template-columns:54px 1fr 40px;gap:6px;align-items:center;font-size:12px;color:var(--muted);margin-top:3px}
 .res .chips span{display:inline-block;background:#fbeceb;color:#b03a2e;border-radius:999px;padding:3px 10px;margin:3px;font-size:13px}
+.res .cmw{flex:1;padding:9px;border-radius:12px;border:1.5px solid var(--line);background:#fff;font:600 15px 'Graphik Arabic',system-ui;color:var(--muted);cursor:pointer}.res .cmw.on{background:var(--brand);border-color:var(--brand);color:#fff}
 .inv .sign{margin:16px 0 6px;text-align:left;color:var(--ink);font-size:15px;line-height:1.7}.inv .sign b{font-family:'Graphik Arabic'}
 
 .thanks .top{padding:34px 24px 30px}
@@ -316,10 +317,20 @@ function showResults(R,el){
         return '<div class="qrow"><div class="lb"><b>س'+ar(m[0])+'</b><small>'+esc(m[2])+'</small></div><div>'+bar(c)+'<small>'+(c===null?'—':ar(c)+'٪')+'</small></div><i></i><div>'+bar(a)+'<small>'+(a===null?'—':ar(a)+'٪')+'</small></div>'+mk(m[1])+'</div>'; }).join('');
     h+='<div class="sec">الأسئلة التي لم تُوفَّق فيها</div>'+(wrong.length?'<div class="chips">'+wrong.map(function(m){return '<span>س'+ar(m[0])+' · '+esc(m[2])+'</span>';}).join('')+'</div>':'<p style="color:#1e8449">أجبت عن جميع الأسئلة إجابة صحيحة، بارك الله فيك.</p>');
   }
+  if(R.ck&&!el) h+='<div class="sec">رسالتك للمعلم</div><div id="cmBox"><p style="margin:0 0 8px;color:var(--muted);font-size:13.5px">اكتب ملاحظتك أو استفسارك، وتصل إلى معلم المادة مباشرة.</p>'+
+    '<div style="display:flex;gap:8px;margin-bottom:8px"><button type="button" class="cmw on" data-w="s">الطالب</button><button type="button" class="cmw" data-w="g">ولي الأمر</button></div>'+
+    '<textarea id="cmTx" maxlength="1000" rows="4" placeholder="اكتب تعليقك هنا…" style="width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:14px;padding:12px;font:inherit;font-size:15px;resize:vertical"></textarea>'+
+    '<button class="btn" id="cmGo" style="margin-top:8px">إرسال التعليق</button><p id="cmMsg" style="margin:8px 0 0;font-size:14px"></p></div>';
   h+='<p style="text-align:center;color:var(--muted);font-size:14px;margin:16px 0 0">راجع ما فاتك، واستعن بالله، وأنت أهل للتفوق بإذن الله تعالى.</p><div class="sign">معلم المادة/ <b>محمد آل سحمان</b><br>متوسطة بدر الكبرى</div>'+
     (el?'':'<button class="btn" id="resOut" style="margin:10px 0 12px">خروج</button>')+'</div>';
   if(el){ el.innerHTML='<div class="capsule inv res">'+h+'</div>'; return; }
   $('resBox').innerHTML=h;
+  if(R.ck){ var by='s'; [].forEach.call(document.querySelectorAll('.cmw'),function(b){ b.onclick=function(){ by=b.getAttribute('data-w'); [].forEach.call(document.querySelectorAll('.cmw'),function(x){x.classList.toggle('on',x===b);}); }; });
+    $('cmGo').onclick=function(){ var t=$('cmTx').value.trim(), btn=this; if(t.length<2){ $('cmMsg').style.color='#b03a2e'; $('cmMsg').textContent='اكتب تعليقك أولًا'; return; }
+      btn.disabled=true; btn.textContent='جارٍ الإرسال…';
+      call({action:'comment',k:R.ck,by:by,text:t},2).then(function(r){ if(r&&r.ok){ $('cmBox').innerHTML='<div class="good" style="text-align:center">وصل تعليقك إلى المعلم، جزاكم الله خيرًا.</div>'; return; }
+        btn.disabled=false; btn.textContent='إرسال التعليق'; $('cmMsg').style.color='#b03a2e'; $('cmMsg').textContent=(r&&r.err)||'تعذّر الإرسال'; },
+      function(e){ btn.disabled=false; btn.textContent='إرسال التعليق'; $('cmMsg').style.color='#b03a2e'; $('cmMsg').textContent=(e&&e.message)||'تعذّر الإرسال'; }); }; }
   $('resOut').onclick=function(){ var tb2=document.getElementById('tBtn'); if(tb2) tb2.style.display=''; show('sLogin'); };
   window.scrollTo(0,0);
 }
@@ -365,7 +376,7 @@ setTimeout(function(){ try{ var q=new URLSearchParams(location.search), k=q.get(
 
 $('tBtn').onclick=function(){
   if(window.MIHAK_T) return window.MIHAK_T.open();
-  var sc=document.createElement('script');sc.src='teacher.js?v=36';sc.onload=function(){window.MIHAK_T.open();};document.head.appendChild(sc);
+  var sc=document.createElement('script');sc.src='teacher.js?v=37';sc.onload=function(){window.MIHAK_T.open();};document.head.appendChild(sc);
 };
 var S={token:null,name:'',cls:'',acc:'',total:0,items:[],answers:[],pending:{},cur:0,deadline:0,skew:0,exits:0,maxExits:3,done:false,loadingFrom:{}};
 try{ var saved=JSON.parse(sessionStorage.getItem('mihak')||'null'); if(saved&&saved.token){ S.token=saved.token;S.name=saved.name;S.cls=saved.cls;S.acc=saved.acc;S.exam=saved.exam;S.guest=saved.guest;S.pin=saved.pin; } }catch(e){}
