@@ -673,7 +673,11 @@ function studentDrawer(acc) {
   var act = function (body, okText, confirmText) {
     if (confirmText && !window.confirm(confirmText)) return;
     body.action = 'tstudent'; body.account = s.acc;
-    api(body).then(function (r) { if (r.ok) { msg(okText, true); loadData().then(function () { d.remove(); studentDrawer(acc); }); } else msg(r.err); }).catch(function () { msg('تعذّر الاتصال'); });
+    var bs = d.querySelectorAll('.in button'); [].forEach.call(bs, function (x) { x.disabled = true; }); msg('جارٍ التنفيذ…', true);
+    api(body).then(function (r) {
+      if (r.ok) { pushAlert('✓ ' + okText + ' — ' + s.name, '#1e8449'); loadData().then(function () { d.remove(); studentDrawer(acc); var m2 = root.querySelector('.drawer #dMsg'); if (m2) m2.innerHTML = '<span class="ok">✓ ' + esc(okText) + '</span>'; }); }
+      else { [].forEach.call(bs, function (x) { x.disabled = false; }); msg(r.err); }
+    }).catch(function (e) { [].forEach.call(bs, function (x) { x.disabled = false; }); msg((e && e.message) || 'تعذّر الاتصال'); });
   };
   d.onclick = function (e) { if (e.target === d) d.remove(); };
   d.querySelector('#dX').onclick = function () { d.remove(); };
@@ -681,7 +685,7 @@ function studentDrawer(acc) {
   var ds = d.querySelector('#dToSched'); if (ds) ds.onclick = function () { d.remove(); T.tab = 'sched'; T.schedKind = 'rt'; render(); };
   if (d.querySelector('#dWin')) d.querySelector('#dWin').onclick = function () { var f = fromLocal(d.querySelector('#dFrom').value), t = fromLocal(d.querySelector('#dTo').value); if (!f || !t || t <= f) return msg('حدّد وقتًا صحيحًا للبداية والنهاية'); act({ op: 'window', from: f, to: t }, 'حُفظ الفتح الخاص'); };
   if (d.querySelector('#dWinClr')) d.querySelector('#dWinClr').onclick = function () { act({ op: 'window', from: 0, to: 0 }, 'أُلغي الفتح الخاص'); };
-  d.querySelector('#dReopen').onclick = function () { act({ op: 'reopen' }, 'أُعيد فتح الاختبار', 'سيُمسح ما أجاب به الطالب ودرجته، ويبدأ الاختبار من جديد. متابعة؟'); };
+  d.querySelector('#dReopen').onclick = function () { act({ op: 'reopen' }, 'أُعيد فتح الاختبار من البداية', 'سيُمسح ما أجاب به الطالب ودرجته، ويبدأ الاختبار من جديد. متابعة؟'); };
   if (d.querySelector('#dResume')) d.querySelector('#dResume').onclick = function () { act({ op: 'resume' }, 'أُعيد الطالب إلى اختباره', 'سيعود الطالب إلى اختباره بإجاباته السابقة، وتُلغى درجته الحالية حتى يرسل من جديد. متابعة؟'); };
   d.querySelector('#dPinSave').onclick = function () { var p = d.querySelector('#dPin').value.replace(/\D/g, ''); if (p.length !== 4) return msg('الرمز أربعة أرقام'); act({ op: 'pin', pin: p }, 'حُفظ الرمز الجديد'); };
   if (d.querySelector('#dRep')) d.querySelector('#dRep').onclick = function () { studentPDF(s); };
