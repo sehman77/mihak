@@ -377,8 +377,7 @@ function vRetake() {
   var h = chips() +
     '<div class="card"><h3>فتح فرصة ثانية جديدة</h3><p style="margin:0 0 10px;color:#6b7a89;font-size:14px">يُفتح الاختبار للطلاب المحددين وحدهم في الوقت الذي تختاره، وتُعتمد لكل طالب <b>الدرجة الأعلى</b> من محاولتيه. ويأتي كل طالب <b>نموذج جديد</b> يختلف عن نموذجه السابق في ترتيب الأسئلة والخيارات والأرقام.</p>' +
     '<div class="row" style="align-items:center;gap:8px"><label style="margin:0">حدّد تلقائيًا من درجتهم أقل من</label><input type="number" id="rtMax" min="1" max="20" value="' + T.rtMax + '" style="width:80px"><span>من ٢٠</span></div>' +
-    '<p style="margin:10px 0 0;font-size:13px;color:#8a5a00;background:#fff7e6;padding:8px 10px;border-radius:10px">هذا الموعد للطلاب الذين ستحددهم في القائمة أدناه عند فتح فرصة جديدة فقط، ولا يغيّر موعد من فُتحت لهم الفرصة من قبل. ويُضبط الإغلاق تلقائيًا ليكون بعد الفتح بمدة الاختبار على الأقل.</p>' +
-    '<div class="grid2" style="margin-top:8px"><div><label>يُفتح من</label><input type="datetime-local" id="rtFrom" value="' + toLocal(T.rtFrom) + '"></div><div><label>ويُغلق في</label><input type="datetime-local" id="rtTo" value="' + toLocal(T.rtTo) + '"></div></div></div>' +
+    timeBox('rt', T.rtFrom, T.rtTo, +T.data.settings.durationMin || 90, 'هذا الموعد للطلاب الذين تحددهم في القائمة أدناه فقط، ولا يغيّر موعد من فُتحت لهم من قبل. والمدة هي مدة الاختبار لجميع الطلاب؛ فإن غيّرتها هنا تغيّرت في «الإعدادات» أيضًا.') + '</div>' +
     '<!--AGAIN-->' +
     '<div class="card"><div class="row" style="justify-content:space-between;align-items:center"><h3 style="margin:0">الطلاب (' + ar(sent.length) + ')</h3><span><button class="b l" id="rtAll" style="padding:6px 12px">تحديد الكل</button> <button class="b l" id="rtNone" style="padding:6px 12px">إلغاء الكل</button></span></div>' +
     (sent.length ? sent.map(function (s) { var b = bandOf(+s.s20); return '<label class="rt"><input type="checkbox" data-a="' + s.acc + '"' + (T.rtSel[s.acc] ? ' checked' : '') + '><span>' + esc(s.name) + ' <small>' + esc(s.cls) + (s.retake ? ' · سبق إعادة فتحه' : '') + '</small></span><span class="s" style="background:' + b.c + ';min-width:74px;text-align:center">' + ar(s.s20) + ' من ٢٠</span></label>'; }).join('') : '<p style="color:#6b7a89">لا يوجد طلاب أرسلوا في هذا الاختيار.</p>') +
@@ -417,24 +416,21 @@ function vRetake() {
     Promise.resolve().then(function () { return retakePDF(again); }).catch(function (e) { alert(e.message || 'تعذّر إعداد الملف'); }).then(function () { b.disabled = false; b.textContent = t; });
   };
   root.querySelector('#rtMax').onchange = function () { var v = +this.value; if (v >= 1 && v <= 20) { T.rtMax = v; T.rtSel = null; vRetake(); } };
-  var minSpan = ((+T.data.settings.durationMin || 0) + 15) * 60000;
-  var fixTo = function () { var base = Math.max(T.rtFrom || 0, Date.now()); if (T.rtFrom && (!T.rtTo || T.rtTo < base + minSpan)) { T.rtTo = base + minSpan; var el = root.querySelector('#rtTo'); if (el && document.activeElement !== el) el.value = toLocal(T.rtTo); } };
-  root.querySelector('#rtFrom').onchange = function () { T.rtFrom = fromLocal(this.value); fixTo(); };
-  root.querySelector('#rtTo').onchange = function () { T.rtTo = fromLocal(this.value); };
-  root.querySelector('#rtTo').onblur = function () { fixTo(); };
-  fixTo();
+  var tbx = bindTimeBox('rt');
+  ['From', 'To'].forEach(function (k) { var el = root.querySelector('#rt' + k); var h = el.onchange; el.onchange = function () { h(); T.rtFrom = tbx.from; T.rtTo = tbx.to; }; el.oninput = el.onchange; });
   [].forEach.call(root.querySelectorAll('.rt input[data-a]'), function (c) { c.onchange = function () { if (c.checked) T.rtSel[c.getAttribute('data-a')] = 1; else delete T.rtSel[c.getAttribute('data-a')]; vRetake(); }; });
   root.querySelector('#rtAll').onclick = function () { sent.forEach(function (s) { T.rtSel[s.acc] = 1; }); vRetake(); };
   root.querySelector('#rtNone').onclick = function () { T.rtSel = {}; vRetake(); };
   root.querySelector('#rtGo').onclick = function () {
     var btn = this, accs = sent.filter(function (s) { return T.rtSel[s.acc]; }).map(function (s) { return s.acc; });
-    var f = T.rtFrom, t = T.rtTo, m = root.querySelector('#rtMsg');
-    if (!f || !t || t <= f) { m.innerHTML = '<span class="er">حدّد وقتًا صحيحًا للبداية والنهاية</span>'; return; }
-    var durM = +T.data.settings.durationMin || 0, span = Math.floor((t - Math.max(f, Date.now())) / 60000);
-    if (span < durM && !confirm('تنبيه: المدة بين الفتح والإغلاق ' + minAr(Math.max(0, span)) + ' فقط، وهي أقل من مدة الاختبار (' + minAr(durM) + ')، فسيُقطع وقت الطلاب عند الإغلاق.\n\nهل تريد المتابعة مع ذلك؟')) return;
+    tbx.check(); var f = tbx.from, t = tbx.to, m = root.querySelector('#rtMsg'), newDur = tbx.dur, oldDur = +T.data.settings.durationMin || 0;
+    if (!tbx.valid) { m.innerHTML = '<span class="er">صحّح الموعد أولًا كما في المربع الأحمر</span>'; return; }
+    T.rtFrom = f; T.rtTo = t;
     if (!confirm('سيُفتح الاختبار لـ ' + ar(accs.length) + ' ' + (accs.length > 2 && accs.length < 11 ? 'طلاب' : 'طالبًا') + ' من ' + fmt(f) + ' إلى ' + fmt(t) + '، وتُعتمد لكل منهم الدرجة الأعلى من المحاولتين. متابعة؟')) return;
+    if (newDur !== oldDur && !confirm('ستتغير مدة الاختبار من ' + minAr(oldDur) + ' إلى ' + minAr(newDur) + ' لجميع الطلاب. متابعة؟')) return;
     btn.disabled = true; btn.textContent = 'جارٍ الفتح…';
-    api({ action: 'tretake', accounts: accs, from: f, to: t }).then(function (r) {
+    var c0 = T.data.settings, pre = newDur === oldDur ? Promise.resolve({ ok: true }) : api({ action: 'tsettings', settings: { durationMin: newDur } });
+    pre.then(function (r0) { if (!r0.ok) throw new Error(r0.err); c0.durationMin = newDur; return api({ action: 'tretake', accounts: accs, from: f, to: t }); }).then(function (r) {
       if (!r.ok) throw new Error(r.err);
       T.rtSel = null; T.rtKey = null;
       return loadData().then(function () { var mm = root.querySelector('#rtMsg'); if (mm) mm.innerHTML = '<span class="ok">فُتحت الفرصة الثانية لـ ' + ar(r.done) + ' طالبًا' + (r.fail.length ? '، وتعذّر: ' + esc(r.fail.join('، ')) : '') + '</span>'; });
@@ -480,29 +476,56 @@ function runningTable() {
     return '<tr class="click" data-a="' + s.acc + '"><td>' + esc(s.name) + '</td><td>' + esc(s.cls) + '</td><td>' + fmt(s.start) + '</td><td>' + ar(Math.round((now - s.start) / 60000)) + ' د</td><td>' + (s.exits ? '<b style="color:' + RED + '">' + ar(s.exits) + '</b>' : '٠') + '</td></tr>';
   }).join('') + '</table></div>';
 }
+/* ---------- أيقونة الموعد الموحّدة: البداية والنهاية والمدة مع فحص تلقائي ---------- */
+function timeBox(p, from, to, dur, note) {
+  return '<div class="tbx" style="border:1.5px solid #cfe0de;border-radius:16px;padding:12px 14px;margin-top:12px;background:#fbfdfd">' +
+    '<div style="font-weight:700;color:#0f5a55;margin-bottom:8px">الموعد والمدة</div>' +
+    '<div class="grid2"><div><label>يبدأ</label><input type="datetime-local" id="' + p + 'From" value="' + toLocal(from) + '"></div><div><label>ينتهي (آخر وقت للدخول والإرسال)</label><input type="datetime-local" id="' + p + 'To" value="' + toLocal(to) + '"></div></div>' +
+    '<label style="margin-top:8px">مدة الاختبار لكل طالب (دقيقة)</label><input type="number" id="' + p + 'Dur" min="5" max="300" value="' + (dur || 90) + '" style="max-width:140px">' +
+    (note ? '<p style="margin:6px 0 0;font-size:12.5px;color:#6b7a89">' + note + '</p>' : '') +
+    '<div id="' + p + 'Chk" style="margin-top:10px;padding:9px 12px;border-radius:12px;font-size:14px;font-weight:600"></div></div>';
+}
+function bindTimeBox(p) {
+  var g = function (id) { return root.querySelector('#' + p + id); }, box = { valid: false };
+  var check = function () {
+    var f = fromLocal(g('From').value), t = fromLocal(g('To').value), d = +g('Dur').value || 0, c = g('Chk');
+    box.from = f; box.to = t; box.dur = d; box.valid = false;
+    var span = f && t ? Math.floor((t - Math.max(f, Date.now())) / 60000) : 0, hm = function (m) { m = Math.max(0, m); return m >= 60 ? ar(Math.floor(m / 60)) + ' س' + (m % 60 ? ' و' + ar(m % 60) + ' د' : '') : ar(m) + ' د'; };
+    var bad = function (msg, fix) { c.style.cssText += ';background:#fbeceb;color:#b03a2e'; c.innerHTML = msg + (fix ? ' <button type="button" class="b" id="' + p + 'Fix" style="padding:4px 10px;margin-inline-start:6px;font-size:13px">اضبط النهاية تلقائيًا</button>' : '');
+      var fx = g('Fix'); if (fx) fx.onclick = function () { var base = Math.max(f || Date.now(), Date.now()); g('To').value = toLocal(base + (d + 15) * 60000); check(); }; };
+    if (!f || !t) return bad('حدّد البداية والنهاية', false);
+    if (d < 5) return bad('اكتب مدة الاختبار بالدقائق', false);
+    if (t <= f) return bad('النهاية قبل البداية', true);
+    if (t <= Date.now()) return bad('النهاية في وقت مضى', true);
+    if (span < d) return bad('الوقت المتاح ' + hm(span) + ' فقط، وهو أقل من مدة الاختبار (' + hm(d) + ')', true);
+    box.valid = true; c.style.cssText += ';background:#e8f6ee;color:#1e8449';
+    c.innerHTML = '✓ الوقت المتاح ' + hm(span) + '، ويكفي لمدة الاختبار (' + hm(d) + '). من يبدأ حتى ' + esc(fmt(t - d * 60000)) + ' يُكمل مدته كاملة.';
+  };
+  ['From', 'To', 'Dur'].forEach(function (k) { g(k).oninput = check; g(k).onchange = check; });
+  check(); box.check = check; return box;
+}
 function vSettings() {
   var c = T.data.settings;
   var h = '<div class="card"><h3>كبسولة النتائج للطلاب</h3><p style="margin:0 0 10px;font-size:14px;color:#6b7a89">عند إظهارها يرى كل طالب أرسل اختباره، إذا دخل بحسابه ورمزه، كبسولة فيها درجته من ٢٠ ووقت دخوله وعدد محاولاته، وإتقانه للوحدات، وأصعب الأسئلة ونسب الإجابة لكل سؤال مقارنة بفصله وبجميع الطلاب، والأسئلة التي لم يُوفَّق فيها.</p>' +
     '<div class="row" style="align-items:center;gap:10px"><span class="st" style="' + (c.showResults ? 'background:#e8f6ee;color:#1e8449' : 'background:#f1f3f5;color:#6b7a89') + '">' + (c.showResults ? 'ظاهرة للطلاب الآن' : 'مخفية عن الطلاب') + '</span><button class="b' + (c.showResults ? ' l' : '') + '" id="sRes">' + (c.showResults ? 'إخفاء النتائج' : 'إظهار النتائج للطلاب') + '</button></div><div class="msg" id="sResMsg"></div></div>' +
     '<div class="card"><h3>موعد الاختبار ومدته</h3>' +
     '<label>عنوان الاختبار</label><input id="sTitle" value="' + esc(c.examTitle) + '">' +
-    '<div class="grid2"><div><label>يبدأ من</label><input type="datetime-local" id="sStart" value="' + toLocal(c.startAt) + '"></div>' +
-    '<div><label>ينتهي في (آخر وقت للدخول والإرسال)</label><input type="datetime-local" id="sEnd" value="' + toLocal(c.endAt) + '"></div></div>' +
-    '<div class="grid2"><div><label>مدة الاختبار لكل طالب (دقيقة)</label><input type="number" id="sDur" min="5" max="300" value="' + c.durationMin + '"></div>' +
-    '<div><label>الحالة</label><select id="sOpen"><option value="1"' + (c.isOpen === 'نعم' ? ' selected' : '') + '>مفتوح</option><option value="0"' + (c.isOpen !== 'نعم' ? ' selected' : '') + '>مغلق</option></select></div></div>' +
+    timeBox('s', c.startAt, c.endAt, c.durationMin) +
+    '<div class="grid2" style="margin-top:10px"><div><label>الحالة</label><select id="sOpen"><option value="1"' + (c.isOpen === 'نعم' ? ' selected' : '') + '>مفتوح</option><option value="0"' + (c.isOpen !== 'نعم' ? ' selected' : '') + '>مغلق</option></select></div></div>' +
     '<p class="note" style="margin-top:12px">للفتح والإغلاق التلقائي: حدّد «يبدأ من» و«ينتهي في» واجعل الحالة «مفتوح»؛ فلا يدخل أحد قبل البداية، ويُغلق الاختبار عند النهاية وتُرسل إجابات من لم يرسل تلقائيًا. يبدأ وقت كل طالب لحظة ضغطه «ابدأ الاختبار»، ولا يتجاوز وقت الانتهاء العام. الطالب الذي تمدّد له يُضاف وقته إلى المدة وإلى وقت الانتهاء.</p>' +
     '<div class="row"><button class="b" id="sSave">حفظ الإعدادات</button></div><div class="msg" id="sMsg"></div></div>';
   frame(h);
   root.querySelector('#sRes').onclick = function () { var on = !T.data.settings.showResults, b = this;
     if (!confirm(on ? 'سيرى كل طالب أرسل اختباره كبسولة نتيجته عند دخوله. متابعة؟' : 'ستُخفى كبسولة النتائج عن الطلاب. متابعة؟')) return;
     b.disabled = true; api({ action: 'tshowres', on: on }).then(function (r) { if (!r.ok) { root.querySelector('#sResMsg').innerHTML = '<span class="er">' + esc(r.err) + '</span>'; b.disabled = false; return; } T.data.settings.showResults = on; render(); }, function (e) { root.querySelector('#sResMsg').innerHTML = '<span class="er">' + esc(e.message) + '</span>'; b.disabled = false; }); };
+  var tb = bindTimeBox('s');
   $('#sSave').onclick = function () {
-    var x = { examTitle: $('#sTitle').value.trim(), startAt: fromLocal($('#sStart').value), endAt: fromLocal($('#sEnd').value), durationMin: +$('#sDur').value, isOpen: $('#sOpen').value === '1' };
-    if (x.startAt && x.endAt && x.endAt <= x.startAt) { $('#sMsg').innerHTML = '<span class="er">وقت الانتهاء يجب أن يكون بعد وقت البدء</span>'; return; }
+    tb.check(); var x = { examTitle: $('#sTitle').value.trim(), startAt: tb.from, endAt: tb.to, durationMin: tb.dur, isOpen: $('#sOpen').value === '1' };
+    if (x.isOpen && !tb.valid) { $('#sMsg').innerHTML = '<span class="er">صحّح الموعد أولًا كما في المربع الأحمر</span>'; return; }
     $('#sSave').disabled = true;
     api({ action: 'tsettings', settings: x }).then(function (r) {
       $('#sSave').disabled = false;
-      if (r.ok) { $('#sMsg').innerHTML = '<span class="ok">حُفظت الإعدادات</span>'; T.data.settings = { examTitle: x.examTitle, startAt: x.startAt, endAt: x.endAt, durationMin: x.durationMin, isOpen: x.isOpen ? 'نعم' : 'لا' }; }
+      if (r.ok) { $('#sMsg').innerHTML = '<span class="ok">حُفظت الإعدادات</span>'; Object.assign(T.data.settings, { examTitle: x.examTitle, startAt: x.startAt, endAt: x.endAt, durationMin: x.durationMin, isOpen: x.isOpen ? 'نعم' : 'لا' }); }
       else $('#sMsg').innerHTML = '<span class="er">' + esc(r.err) + '</span>';
     });
   };
