@@ -282,7 +282,10 @@ function call(body,tries,n){
 }
 window.MIHAK={call:call,ar:ar};
 /* ---------- كبسولة الدعوة ---------- */
-function invTime(ms){ if(!ms) return '—'; try{ return new Date(ms).toLocaleString('ar-SA-u-ca-gregory-nu-arab',{weekday:'long',day:'numeric',month:'long',hour:'numeric',minute:'2-digit'}); }catch(e){ return String(new Date(ms)); } }
+function invHm(d){ var h=d.getHours(),m=d.getMinutes(); return ar((h%12||12)+':'+('0'+m).slice(-2))+' '+(h<12?'ص':'م'); }
+function invHij(d){ try{ return new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura-nu-arab',{weekday:'long',day:'numeric',month:'long',year:'numeric'}).format(d).replace(/\s*هـ\s*$/,'')+'هـ'; }catch(e){ return ''; } }
+function invTime(ms){ if(!ms) return '—'; var d=new Date(ms); return invHij(d)+' — الساعة '+invHm(d); }
+function invTimeH(ms){ if(!ms) return '—'; var d=new Date(ms); return invHij(d)+' — الساعة '+invHm(d)+'<small style="display:block;font-weight:400;color:var(--muted);font-size:12.5px;margin-top:2px">'+ar(d.getDate()+' / '+(d.getMonth()+1)+' / '+d.getFullYear())+'م</small>'; }
 function invMin(n){ n=+n||0; var m=n%100; return ar(n)+' '+((m>=3&&m<=10)?'دقائق':'دقيقة'); }
 var ARMAP=' اأإآءؤئبتةثجحخدذرزسشصضطظعغفقكلمنهوىيـ', ARKEY='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
 function arDec(x){ var o='',i=0; x=String(x||''); while(i<x.length){ var c=x[i]; if(c==='.'){ o+=String.fromCharCode(parseInt(x.substr(i+1,4),36)); i+=5; } else { var j=ARKEY.indexOf(c); o+=j>=0?ARMAP[j]:''; i++; } } return o; }
@@ -304,7 +307,7 @@ function showResults(R,el){
   var h='<div class="top"><span class="school">متوسطة بدر الكبرى</span><h2>نتيجتك</h2><p>اختبار الفترة الثانية · الرياضيات · '+esc(R.cls)+'</p></div><div class="body">'+
     '<p class="to">ابني الطالب/ '+esc(R.name)+' وفقك الله</p>'+
     '<div class="score" style="background:'+band[0]+';border-color:transparent"><b style="color:'+band[1]+'">'+(sc===null||sc===undefined?'—':ar(sc))+'</b><div><strong style="font-family:Graphik Arabic">من ٢٠</strong><small>درجتك في اختبار الفترة الثانية لمادة الرياضيات</small></div></div>'+
-    '<div class="rows"><div><span>دخلت</span><b>'+(R.start?invTime(R.start):'—')+'</b></div><div><span>أرسلت</span><b>'+(R.sent?invTime(R.sent):'—')+'</b></div><div><span>المحاولات</span><b>'+ar(R.attempts||1)+'</b></div></div>';
+    '<div class="rows"><div><span>دخلت</span><b>'+(R.start?invTimeH(R.start):'—')+'</b></div><div><span>أرسلت</span><b>'+(R.sent?invTimeH(R.sent):'—')+'</b></div><div><span>المحاولات</span><b>'+ar(R.attempts||1)+'</b></div></div>';
   if((R.mine||[]).length){
     h+='<div class="sec">إتقان الوحدات</div><p style="margin:0;color:var(--muted);font-size:13px">نسبتك، ثم نسبة فصلك، ثم نسبة جميع الطلاب</p>'+
       Object.keys(units).map(function(u){ var me=P(units[u]), c=P((R.cls_.u||{})[u]), a=P((R.all.u||{})[u]);
@@ -363,7 +366,7 @@ function invRender(r, who){
     '<p class="greet">السلام عليكم ورحمة الله وبركاته، أسعد الله أوقاتكم بكل خير</p>'+
     '<div class="score"><b>'+pv+'</b><div><strong style="font-family:Graphik Arabic">من ٢٠</strong><small>'+(isG?'درجة ابنكم':'درجتك')+' في اختبار الفترة الثانية لمادة الرياضيات</small></div></div>'+
     '<div class="good">'+(isG?'وحرصًا على مصلحته أُتيحت له بإذن الله <b>فرصة ثانية</b> بنموذج جديد، وتُعتمد له <b>الدرجة الأعلى</b> من المحاولتين، فلا يخسر شيئًا.':'أُتيحت لك بإذن الله <b>فرصة ثانية</b> بنموذج جديد، وتُعتمد لك <b>الدرجة الأعلى</b> من المحاولتين، فلا تخسر شيئًا.')+'</div>'+
-    '<div class="rows"><div><span>يُفتح</span><b>'+invTime(r.from)+'</b></div><div><span>يُغلق</span><b>'+invTime(r.to)+'</b></div><div><span>المدة</span><b>'+invMin(r.durationMin)+' من لحظة البدء</b></div>'+
+    '<div class="rows"><div><span>يُفتح</span><b>'+invTimeH(r.from)+'</b></div><div><span>يُغلق</span><b>'+invTimeH(r.to)+'</b></div><div><span>المدة</span><b>'+invMin(r.durationMin)+' من لحظة البدء</b></div>'+
     '<div><span>الدخول</span><b>'+(isG?'حسابه':'حسابك')+' في منصة مدرستي <span dir="ltr" style="color:var(--brand);min-width:0">'+esc(r.acc)+'</span>، والرمز آخر ٤ أرقام من جوال ولي '+(isG?'الأمر':'أمرك')+' المسجل في منصة مدرستي</b></div></div>'+
     '<div class="state" id="invSt" style="'+S2[1]+'">'+S2[0]+'</div>'+
     '<button class="btn" id="invGo">'+(isG&&!isB?'افتح صفحة الاختبار':'ادخل الاختبار')+'</button>'+
@@ -388,7 +391,7 @@ setTimeout(function(){ try{ var q=new URLSearchParams(location.search), k=q.get(
 
 $('tBtn').onclick=function(){
   if(window.MIHAK_T) return window.MIHAK_T.open();
-  var sc=document.createElement('script');sc.src='teacher.js?v=41';sc.onload=function(){window.MIHAK_T.open();};document.head.appendChild(sc);
+  var sc=document.createElement('script');sc.src='teacher.js?v=42';sc.onload=function(){window.MIHAK_T.open();};document.head.appendChild(sc);
 };
 var S={token:null,name:'',cls:'',acc:'',total:0,items:[],answers:[],pending:{},cur:0,deadline:0,skew:0,exits:0,maxExits:3,done:false,loadingFrom:{}};
 try{ var saved=JSON.parse(sessionStorage.getItem('mihak')||'null'); if(saved&&saved.token){ S.token=saved.token;S.name=saved.name;S.cls=saved.cls;S.acc=saved.acc;S.exam=saved.exam;S.guest=saved.guest;S.pin=saved.pin; } }catch(e){}
