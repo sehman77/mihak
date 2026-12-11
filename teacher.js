@@ -103,7 +103,7 @@ function $(s) { return root.querySelector(s); }
 function open() { root.classList.remove('hide'); document.body.style.overflow = 'hidden'; if (T.token) loadData(); else loginView(); }
 function close() { root.classList.add('hide'); document.body.style.overflow = ''; clearInterval(T.auto); }
 function frame(inner) {
-  var tabs = [['home', 'المتابعة'], ['settings', 'الإعدادات'], ['students', 'الطلاب'], ['questions', 'الأسئلة'], ['analysis', 'التحليل'], ['retake', 'الفرصة الثانية'], ['gift', 'خاص'], ['comments', 'التعليقات' + (newCom() ? ' (' + ar(newCom()) + ')' : '')], ['export', 'التصدير'], ['guests', 'الضيوف'], ['log', 'السجل']];
+  var tabs = [['home', 'المتابعة'], ['sched', 'جدولة الاختبار'], ['settings', 'الإعدادات'], ['students', 'الطلاب'], ['questions', 'الأسئلة'], ['analysis', 'التحليل'], ['retake', 'الفرصة الثانية'], ['gift', 'خاص'], ['comments', 'التعليقات' + (newCom() ? ' (' + ar(newCom()) + ')' : '')], ['export', 'التصدير'], ['guests', 'الضيوف'], ['log', 'السجل']];
   root.innerHTML = '<div class="tb"><h2 class="gh">مِحك<span>.</span> لوحة المعلم</h2><span class="sp"></span><button class="x" id="tRef">تحديث</button><button class="x" id="tOut">خروج</button><button class="x" id="tClose">إغلاق ✕</button></div>' +
     '<div class="tabs">' + tabs.map(function (t) { return '<button data-t="' + t[0] + '" class="' + (T.tab === t[0] ? 'on' : '') + '">' + t[1] + '</button>'; }).join('') + '</div><main id="tMain">' + inner + '</main>';
   [].forEach.call(root.querySelectorAll('.tabs button'), function (b) { b.onclick = function () { T.tab = b.getAttribute('data-t'); render(); }; });
@@ -250,7 +250,7 @@ function bindChips() { [].forEach.call(root.querySelectorAll('.chips button'), f
 function render() {
   T.charts.forEach(function (c) { c.destroy(); }); T.charts = [];
   clearInterval(T.auto);
-  var f = { home: vHome, settings: vSettings, students: vStudents, questions: vQuestions, analysis: vAnalysis, retake: vRetake, gift: vGift, comments: vComments, export: vExport, guests: vGuests, log: vLog }[T.tab];
+  var f = { home: vHome, sched: vSched, settings: vSettings, students: vStudents, questions: vQuestions, analysis: vAnalysis, retake: vRetake, gift: vGift, comments: vComments, export: vExport, guests: vGuests, log: vLog }[T.tab];
   f();
 }
 
@@ -417,7 +417,7 @@ function vRetake() {
   };
   root.querySelector('#rtMax').onchange = function () { var v = +this.value; if (v >= 1 && v <= 20) { T.rtMax = v; T.rtSel = null; vRetake(); } };
   var tbx = bindTimeBox('rt');
-  ['From', 'To'].forEach(function (k) { var el = root.querySelector('#rt' + k); var h = el.onchange; el.onchange = function () { h(); T.rtFrom = tbx.from; T.rtTo = tbx.to; }; el.oninput = el.onchange; });
+  tbx.onchange = function () { T.rtFrom = tbx.from; T.rtTo = tbx.to; };
   [].forEach.call(root.querySelectorAll('.rt input[data-a]'), function (c) { c.onchange = function () { if (c.checked) T.rtSel[c.getAttribute('data-a')] = 1; else delete T.rtSel[c.getAttribute('data-a')]; vRetake(); }; });
   root.querySelector('#rtAll').onclick = function () { sent.forEach(function (s) { T.rtSel[s.acc] = 1; }); vRetake(); };
   root.querySelector('#rtNone').onclick = function () { T.rtSel = {}; vRetake(); };
@@ -476,48 +476,96 @@ function runningTable() {
     return '<tr class="click" data-a="' + s.acc + '"><td>' + esc(s.name) + '</td><td>' + esc(s.cls) + '</td><td>' + fmt(s.start) + '</td><td>' + ar(Math.round((now - s.start) / 60000)) + ' د</td><td>' + (s.exits ? '<b style="color:' + RED + '">' + ar(s.exits) + '</b>' : '٠') + '</td></tr>';
   }).join('') + '</table></div>';
 }
+/* ---------- التاريخ الهجري (أم القرى) أساسًا والميلادي معه ---------- */
+var HF = function (o) { try { return new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura-nu-arab', o); } catch (e) { return new Intl.DateTimeFormat('ar-SA', o); } };
+var HPART = HF({ day: 'numeric', month: 'numeric', year: 'numeric' }), HMON = HF({ month: 'long', year: 'numeric' }), HLONG = HF({ weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+function hparts(d) { var o = {}; HPART.formatToParts(d).forEach(function (p) { if (p.type !== 'literal') o[p.type] = +String(p.value).replace(/[٠-٩]/g, function (c) { return '٠١٢٣٤٥٦٧٨٩'.indexOf(c); }).replace(/[^\d]/g, ''); }); return o; }
+function hm12(ms) { var d = new Date(ms), h = d.getHours(), m = d.getMinutes(); return ar((h % 12 || 12) + ':' + ('0' + m).slice(-2)) + ' ' + (h < 12 ? 'ص' : 'م'); }
+function hijriLabel(ms) { if (!ms) return '<span style="color:#9aa7b3">اختر التاريخ والوقت</span>'; var d = new Date(ms);
+  return '<b>' + esc(HLONG.format(d)) + '</b><br><small style="color:#6b7a89">' + ar(d.getDate() + ' / ' + (d.getMonth() + 1) + ' / ' + d.getFullYear()) + 'م · الساعة ' + hm12(ms) + '</small>'; }
+function hpick(id, ms) { return '<button type="button" class="hpk" id="' + id + '" data-v="' + (ms || '') + '" style="width:100%;text-align:right;padding:10px 12px;border:1px solid #d6e2e6;border-radius:12px;background:#fff;font:inherit;line-height:1.6;cursor:pointer">' + hijriLabel(ms) + '</button>'; }
+function hpickOpen(btn, onSet) {
+  var cur = +btn.getAttribute('data-v') || 0, now = new Date(); now.setSeconds(0, 0);
+  var sel = new Date(cur || (Math.ceil(now.getTime() / 300000) * 300000)), view = new Date(sel.getTime());
+  var o = document.createElement('div'); o.style.cssText = 'position:fixed;inset:0;z-index:100001;background:rgba(10,30,30,.45);display:flex;align-items:center;justify-content:center;padding:12px;direction:rtl';
+  document.body.appendChild(o);
+  var startOfHMonth = function (d) { var x = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 12); while (hparts(x).day !== 1) x.setDate(x.getDate() - 1); return x; };
+  var draw = function () {
+    var first = startOfHMonth(view), hm = hparts(first).month, days = [], x = new Date(first.getTime());
+    while (hparts(x).month === hm) { days.push(new Date(x.getTime())); x.setDate(x.getDate() + 1); }
+    var lead = first.getDay(), today = new Date(), ts = function (d) { return d.getFullYear() + '-' + d.getMonth() + '-' + d.getDate(); };
+    var cells = ''; for (var k = 0; k < lead; k++) cells += '<span></span>';
+    days.forEach(function (d) { var isSel = ts(d) === ts(sel), isT = ts(d) === ts(today), past = d < new Date(today.getFullYear(), today.getMonth(), today.getDate());
+      cells += '<button type="button" data-d="' + d.getTime() + '" style="border:' + (isT ? '2px solid #c9a227' : '1px solid #e3e9ee') + ';background:' + (isSel ? '#0f5a55' : '#fff') + ';color:' + (isSel ? '#fff' : past ? '#b8c2cb' : '#1d2b3a') + ';border-radius:10px;padding:4px 0;cursor:pointer;font:inherit"><b style="display:block;font-size:15px">' + ar(hparts(d).day) + '</b><small style="font-size:10px;opacity:.75">' + ar(d.getDate()) + '/' + ar(d.getMonth() + 1) + '</small></button>'; });
+    var h = sel.getHours(), mi = sel.getMinutes(), opt = function (n, v) { return '<option value="' + n + '"' + (n === v ? ' selected' : '') + '>' + ar(n < 10 && v !== undefined && n >= 0 && arguments.length > 1 && typeof v === 'number' && v > 12 ? n : n) + '</option>'; };
+    var hours = ''; for (var hh = 1; hh <= 12; hh++) hours += '<option value="' + hh + '"' + ((h % 12 || 12) === hh ? ' selected' : '') + '>' + ar(hh) + '</option>';
+    var mins = ''; for (var mm = 0; mm < 60; mm += 5) mins += '<option value="' + mm + '"' + (Math.floor(mi / 5) * 5 === mm ? ' selected' : '') + '>' + ar(('0' + mm).slice(-2)) + '</option>';
+    o.innerHTML = '<div style="background:#fff;border-radius:18px;max-width:380px;width:100%;padding:14px;box-shadow:0 12px 40px rgba(0,0,0,.25);font-family:inherit">' +
+      '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><button type="button" id="hpPrev" style="border:0;background:#eef6f5;border-radius:10px;padding:6px 12px;cursor:pointer;font:inherit">‹ السابق</button><b style="color:#0f5a55">' + esc(HMON.format(first)) + '</b><button type="button" id="hpNext" style="border:0;background:#eef6f5;border-radius:10px;padding:6px 12px;cursor:pointer;font:inherit">التالي ›</button></div>' +
+      '<div style="text-align:center;font-size:12px;color:#6b7a89;margin-bottom:6px">' + ar((days[0].getMonth() + 1) + '/' + days[0].getFullYear()) + ' – ' + ar((days[days.length - 1].getMonth() + 1) + '/' + days[days.length - 1].getFullYear()) + 'م</div>' +
+      '<div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center;font-size:12px;color:#6b7a89;margin-bottom:4px"><span>أحد</span><span>إثنين</span><span>ثلاثاء</span><span>أربعاء</span><span>خميس</span><span>جمعة</span><span>سبت</span></div>' +
+      '<div id="hpDays" style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px">' + cells + '</div>' +
+      '<div style="display:flex;gap:6px;align-items:center;margin-top:12px;flex-wrap:wrap"><span style="font-weight:600">الساعة</span><select id="hpH" style="padding:6px">' + hours + '</select><b>:</b><select id="hpM" style="padding:6px">' + mins + '</select><select id="hpA" style="padding:6px"><option value="0"' + (h < 12 ? ' selected' : '') + '>ص</option><option value="1"' + (h >= 12 ? ' selected' : '') + '>م</option></select></div>' +
+      '<div id="hpSum" style="margin-top:10px;font-size:13px;color:#0f5a55;background:#eef6f5;border-radius:10px;padding:8px 10px;line-height:1.6"></div>' +
+      '<div style="display:flex;gap:8px;margin-top:12px"><button type="button" id="hpOk" style="flex:1;border:0;background:#0f5a55;color:#fff;border-radius:12px;padding:10px;font:600 15px inherit;cursor:pointer">تم</button><button type="button" id="hpToday" style="border:0;background:#f6efd9;color:#8a5a00;border-radius:12px;padding:10px 14px;font:inherit;cursor:pointer">اليوم</button><button type="button" id="hpX" style="border:0;background:#f1f3f5;border-radius:12px;padding:10px 14px;font:inherit;cursor:pointer">إلغاء</button></div></div>';
+    var q = function (id) { return o.querySelector('#' + id); };
+    var setTime = function () { var hh = +q('hpH').value % 12 + (q('hpA').value === '1' ? 12 : 0); sel.setHours(hh, +q('hpM').value, 0, 0); q('hpSum').innerHTML = hijriLabel(sel.getTime()); };
+    setTime();
+    ['hpH', 'hpM', 'hpA'].forEach(function (k) { q(k).onchange = setTime; });
+    [].forEach.call(o.querySelectorAll('#hpDays button'), function (b) { b.onclick = function () { var d = new Date(+b.getAttribute('data-d')); sel.setFullYear(d.getFullYear(), d.getMonth(), d.getDate()); view = new Date(sel.getTime()); draw(); }; });
+    q('hpPrev').onclick = function () { view = new Date(startOfHMonth(view).getTime() - 2 * 86400000); draw(); };
+    q('hpNext').onclick = function () { var f2 = startOfHMonth(view); view = new Date(f2.getTime() + 32 * 86400000); draw(); };
+    q('hpToday').onclick = function () { var t = new Date(); sel.setFullYear(t.getFullYear(), t.getMonth(), t.getDate()); view = new Date(sel.getTime()); draw(); };
+    q('hpX').onclick = function () { o.remove(); };
+    q('hpOk').onclick = function () { setTime(); btn.setAttribute('data-v', sel.getTime()); btn.innerHTML = hijriLabel(sel.getTime()); o.remove(); if (onSet) onSet(sel.getTime()); };
+  };
+  o.onclick = function (e) { if (e.target === o) o.remove(); };
+  draw();
+}
 /* ---------- أيقونة الموعد الموحّدة: البداية والنهاية والمدة مع فحص تلقائي ---------- */
+function freshStart() { var d = new Date(); d.setSeconds(0, 0); return Math.ceil(d.getTime() / 300000) * 300000; }
 function timeBox(p, from, to, dur, note) {
-  return '<div class="tbx" style="border:1.5px solid #cfe0de;border-radius:16px;padding:12px 14px;margin-top:12px;background:#fbfdfd">' +
-    '<div style="font-weight:700;color:#0f5a55;margin-bottom:8px">الموعد والمدة</div>' +
-    '<div class="grid2"><div><label>يبدأ</label><input type="datetime-local" id="' + p + 'From" value="' + toLocal(from) + '"></div><div><label>ينتهي (آخر وقت للدخول والإرسال)</label><input type="datetime-local" id="' + p + 'To" value="' + toLocal(to) + '"></div></div>' +
-    '<label style="margin-top:8px">مدة الاختبار لكل طالب (دقيقة)</label><input type="number" id="' + p + 'Dur" min="5" max="300" value="' + (dur || 90) + '" style="max-width:140px">' +
+  dur = dur || 90;
+  var old = to && to < Date.now(), oldTxt = old && from ? '<p style="margin:0 0 8px;font-size:13px;color:#8a5a00;background:#fff7e6;border-radius:10px;padding:7px 10px">الموعد السابق انتهى: من ' + esc(HLONG.format(new Date(from))) + ' إلى ' + esc(HLONG.format(new Date(to))) + '. وهذا موعد جديد مقترح يبدأ اليوم، ولا يُحفظ إلا بالضغط على الزر.</p>' : '';
+  if (old || !from) { from = freshStart(); to = from + (dur + 15) * 60000; }
+  return '<div class="tbx" style="border:1.5px solid #cfe0de;border-radius:16px;padding:12px 14px;margin-top:12px;background:#fbfdfd">' + oldTxt +
+    '<div class="grid2"><div><label>يبدأ</label>' + hpick(p + 'From', from) + '</div><div><label>ينتهي (آخر وقت للدخول والإرسال)</label>' + hpick(p + 'To', to) + '</div></div>' +
+    '<label style="margin-top:8px">مدة الاختبار لكل طالب (دقيقة)</label><input type="number" id="' + p + 'Dur" min="5" max="300" value="' + dur + '" style="max-width:140px">' +
     (note ? '<p style="margin:6px 0 0;font-size:12.5px;color:#6b7a89">' + note + '</p>' : '') +
     '<div id="' + p + 'Chk" style="margin-top:10px;padding:9px 12px;border-radius:12px;font-size:14px;font-weight:600"></div></div>';
 }
 function bindTimeBox(p) {
   var g = function (id) { return root.querySelector('#' + p + id); }, box = { valid: false };
+  var val = function (id) { return +g(id).getAttribute('data-v') || 0; };
+  var setV = function (id, ms) { g(id).setAttribute('data-v', ms); g(id).innerHTML = hijriLabel(ms); };
   var check = function () {
-    var f = fromLocal(g('From').value), t = fromLocal(g('To').value), d = +g('Dur').value || 0, c = g('Chk');
+    var f = val('From'), t = val('To'), d = +g('Dur').value || 0, c = g('Chk');
     box.from = f; box.to = t; box.dur = d; box.valid = false;
     var span = f && t ? Math.floor((t - Math.max(f, Date.now())) / 60000) : 0, hm = function (m) { m = Math.max(0, m); return m >= 60 ? ar(Math.floor(m / 60)) + ' س' + (m % 60 ? ' و' + ar(m % 60) + ' د' : '') : ar(m) + ' د'; };
-    var bad = function (msg, fix) { c.style.cssText += ';background:#fbeceb;color:#b03a2e'; c.innerHTML = msg + (fix ? ' <button type="button" class="b" id="' + p + 'Fix" style="padding:4px 10px;margin-inline-start:6px;font-size:13px">اضبط النهاية تلقائيًا</button>' : '');
-      var fx = g('Fix'); if (fx) fx.onclick = function () { var base = Math.max(f || Date.now(), Date.now()); g('To').value = toLocal(base + (d + 15) * 60000); check(); }; };
+    var bad = function (msg, fix) { c.style.background = '#fbeceb'; c.style.color = '#b03a2e'; c.innerHTML = msg + (fix ? ' <button type="button" class="b" id="' + p + 'Fix" style="padding:4px 10px;margin-inline-start:6px;font-size:13px">اضبط النهاية تلقائيًا</button>' : '');
+      var fx = g('Fix'); if (fx) fx.onclick = function () { var base = Math.max(f || Date.now(), Date.now()); setV('To', Math.ceil((base + (d + 15) * 60000) / 300000) * 300000); check(); }; };
     if (!f || !t) return bad('حدّد البداية والنهاية', false);
     if (d < 5) return bad('اكتب مدة الاختبار بالدقائق', false);
     if (t <= f) return bad('النهاية قبل البداية', true);
     if (t <= Date.now()) return bad('النهاية في وقت مضى', true);
     if (span < d) return bad('الوقت المتاح ' + hm(span) + ' فقط، وهو أقل من مدة الاختبار (' + hm(d) + ')', true);
-    box.valid = true; c.style.cssText += ';background:#e8f6ee;color:#1e8449';
-    c.innerHTML = '✓ الوقت المتاح ' + hm(span) + '، ويكفي لمدة الاختبار (' + hm(d) + '). من يبدأ حتى ' + esc(fmt(t - d * 60000)) + ' يُكمل مدته كاملة.';
+    box.valid = true; c.style.background = '#e8f6ee'; c.style.color = '#1e8449';
+    c.innerHTML = '✓ الوقت المتاح ' + hm(span) + '، ويكفي لمدة الاختبار (' + hm(d) + '). من يبدأ حتى الساعة ' + hm12(t - d * 60000) + ' يُكمل مدته كاملة.';
   };
-  ['From', 'To', 'Dur'].forEach(function (k) { g(k).oninput = check; g(k).onchange = check; });
+  ['From', 'To'].forEach(function (k) { g(k).onclick = function () { hpickOpen(g(k), function (ms) { if (k === 'From' && (!val('To') || val('To') <= ms)) setV('To', ms + ((+g('Dur').value || 90) + 15) * 60000); check(); if (box.onchange) box.onchange(); }); }; });
+  g('Dur').oninput = check; g('Dur').onchange = check;
   check(); box.check = check; return box;
 }
-function vSettings() {
+function vSched() {
   var c = T.data.settings;
-  var h = '<div class="card"><h3>كبسولة النتائج للطلاب</h3><p style="margin:0 0 10px;font-size:14px;color:#6b7a89">عند إظهارها يرى كل طالب أرسل اختباره، إذا دخل بحسابه ورمزه، كبسولة فيها درجته من ٢٠ ووقت دخوله وعدد محاولاته، وإتقانه للوحدات، وأصعب الأسئلة ونسب الإجابة لكل سؤال مقارنة بفصله وبجميع الطلاب، والأسئلة التي لم يُوفَّق فيها.</p>' +
-    '<div class="row" style="align-items:center;gap:10px"><span class="st" style="' + (c.showResults ? 'background:#e8f6ee;color:#1e8449' : 'background:#f1f3f5;color:#6b7a89') + '">' + (c.showResults ? 'ظاهرة للطلاب الآن' : 'مخفية عن الطلاب') + '</span><button class="b' + (c.showResults ? ' l' : '') + '" id="sRes">' + (c.showResults ? 'إخفاء النتائج' : 'إظهار النتائج للطلاب') + '</button></div><div class="msg" id="sResMsg"></div></div>' +
-    '<div class="card"><h3>موعد الاختبار ومدته</h3>' +
+  var h = '<div class="card"><h3>جدولة الاختبار</h3>' +
     '<label>عنوان الاختبار</label><input id="sTitle" value="' + esc(c.examTitle) + '">' +
     timeBox('s', c.startAt, c.endAt, c.durationMin) +
     '<div class="grid2" style="margin-top:10px"><div><label>الحالة</label><select id="sOpen"><option value="1"' + (c.isOpen === 'نعم' ? ' selected' : '') + '>مفتوح</option><option value="0"' + (c.isOpen !== 'نعم' ? ' selected' : '') + '>مغلق</option></select></div></div>' +
-    '<p class="note" style="margin-top:12px">للفتح والإغلاق التلقائي: حدّد «يبدأ من» و«ينتهي في» واجعل الحالة «مفتوح»؛ فلا يدخل أحد قبل البداية، ويُغلق الاختبار عند النهاية وتُرسل إجابات من لم يرسل تلقائيًا. يبدأ وقت كل طالب لحظة ضغطه «ابدأ الاختبار»، ولا يتجاوز وقت الانتهاء العام. الطالب الذي تمدّد له يُضاف وقته إلى المدة وإلى وقت الانتهاء.</p>' +
+    '<p class="note" style="margin-top:12px">للفتح والإغلاق التلقائي: حدّد «يبدأ» و«ينتهي» واجعل الحالة «مفتوح»؛ فلا يدخل أحد قبل البداية، ويُغلق الاختبار عند النهاية وتُرسل إجابات من لم يرسل تلقائيًا. يبدأ وقت كل طالب لحظة ضغطه «ابدأ الاختبار»، ولا يتجاوز وقت الانتهاء العام. الطالب الذي تمدّد له يُضاف وقته إلى المدة وإلى وقت الانتهاء.</p>' +
     '<div class="row"><button class="b" id="sSave">حفظ الإعدادات</button></div><div class="msg" id="sMsg"></div></div>';
+;
   frame(h);
-  root.querySelector('#sRes').onclick = function () { var on = !T.data.settings.showResults, b = this;
-    if (!confirm(on ? 'سيرى كل طالب أرسل اختباره كبسولة نتيجته عند دخوله. متابعة؟' : 'ستُخفى كبسولة النتائج عن الطلاب. متابعة؟')) return;
-    b.disabled = true; api({ action: 'tshowres', on: on }).then(function (r) { if (!r.ok) { root.querySelector('#sResMsg').innerHTML = '<span class="er">' + esc(r.err) + '</span>'; b.disabled = false; return; } T.data.settings.showResults = on; render(); }, function (e) { root.querySelector('#sResMsg').innerHTML = '<span class="er">' + esc(e.message) + '</span>'; b.disabled = false; }); };
   var tb = bindTimeBox('s');
   $('#sSave').onclick = function () {
     tb.check(); var x = { examTitle: $('#sTitle').value.trim(), startAt: tb.from, endAt: tb.to, durationMin: tb.dur, isOpen: $('#sOpen').value === '1' };
@@ -529,6 +577,17 @@ function vSettings() {
       else $('#sMsg').innerHTML = '<span class="er">' + esc(r.err) + '</span>';
     });
   };
+}
+function vSettings() {
+  var c = T.data.settings;
+  var h = '<div class="card"><h3>كبسولة النتائج للطلاب</h3><p style="margin:0 0 10px;font-size:14px;color:#6b7a89">عند إظهارها يرى كل طالب أرسل اختباره، إذا دخل بحسابه ورمزه، كبسولة فيها درجته من ٢٠ ووقت دخوله وعدد محاولاته، وإتقانه للوحدات، وأصعب الأسئلة ونسب الإجابة لكل سؤال مقارنة بفصله وبجميع الطلاب، والأسئلة التي لم يُوفَّق فيها.</p>' +
+    '<div class="row" style="align-items:center;gap:10px"><span class="st" style="' + (c.showResults ? 'background:#e8f6ee;color:#1e8449' : 'background:#f1f3f5;color:#6b7a89') + '">' + (c.showResults ? 'ظاهرة للطلاب الآن' : 'مخفية عن الطلاب') + '</span><button class="b' + (c.showResults ? ' l' : '') + '" id="sRes">' + (c.showResults ? 'إخفاء النتائج' : 'إظهار النتائج للطلاب') + '</button></div><div class="msg" id="sResMsg"></div></div>' +
+    '';
+  frame(h);
+  root.querySelector('#sRes').onclick = function () { var on = !T.data.settings.showResults, b = this;
+    if (!confirm(on ? 'سيرى كل طالب أرسل اختباره كبسولة نتيجته عند دخوله. متابعة؟' : 'ستُخفى كبسولة النتائج عن الطلاب. متابعة؟')) return;
+    b.disabled = true; api({ action: 'tshowres', on: on }).then(function (r) { if (!r.ok) { root.querySelector('#sResMsg').innerHTML = '<span class="er">' + esc(r.err) + '</span>'; b.disabled = false; return; } T.data.settings.showResults = on; render(); }, function (e) { root.querySelector('#sResMsg').innerHTML = '<span class="er">' + esc(e.message) + '</span>'; b.disabled = false; }); };
+
 }
 function vStudents() {
   var rows = list().filter(function (s) { return !T.q || s.name.indexOf(T.q) >= 0 || s.acc.indexOf(T.q.toLowerCase()) >= 0; });
