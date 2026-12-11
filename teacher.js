@@ -85,6 +85,10 @@ css.textContent = [
 '#tp select,.hpsel{-webkit-appearance:none;appearance:none;direction:rtl;text-align:right;text-align-last:right;background:#fff url("data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%2212%22 height=%228%22><path d=%22M1 1l5 5 5-5%22 fill=%22none%22 stroke=%22%230f5a55%22 stroke-width=%222%22/></svg>") no-repeat left 10px center;background-size:12px 8px;padding-left:30px!important;padding-right:12px!important}',
 '#tp input[type=number]{direction:rtl;text-align:right}',
 '#tp .rtrow{display:flex;align-items:center;gap:10px;padding:8px 2px;border-bottom:1px solid #eef1f4}#tp .rtn{flex:1;min-width:0}#tp .rtw{display:flex;gap:6px;flex-wrap:wrap;width:240px;justify-content:flex-start}#tp .rtc{width:90px;text-align:center;font-size:14px}#tp .rth{font-size:12.5px;color:#6b7a89;font-weight:700;border-bottom:2px solid #e3e9ee}#tp .rth .rtc{font-size:12.5px}@media(max-width:700px){#tp .rtrow{flex-wrap:wrap}#tp .rtn{flex-basis:100%}#tp .rth .rtw{display:none}#tp .rtc{width:auto;flex:1}}',
+'#tp .bell{position:relative;display:inline-flex;align-items:center;padding:5px 9px}#tp .bell b{position:absolute;top:-6px;left:-6px;min-width:18px;height:18px;border-radius:9px;background:#e3a23b;color:#3a2600;font-size:11px;line-height:18px;text-align:center;padding:0 4px;display:none}',
+'#tBellP{position:fixed;top:52px;left:12px;z-index:96;width:min(380px,calc(100vw - 24px));max-height:72vh;display:flex;flex-direction:column;background:#fff;border:1px solid #dfe6ec;border-top:4px solid #e3a23b;border-radius:14px;box-shadow:0 18px 40px rgba(10,40,40,.25);overflow:hidden}',
+'#tBellP .bh{display:flex;justify-content:space-between;align-items:baseline;padding:10px 14px;border-bottom:1px solid #eef1f4}#tBellP .bh small{color:#6b7a89;font-size:12px}',
+'#tBellP .bl{overflow:auto;padding:6px 8px 10px}#tBellP .bi{border-inline-start:4px solid;border-radius:8px;padding:6px 10px;margin:4px 0;background:#fbfcfc;font-size:14px;line-height:1.6;display:flex;flex-direction:column}#tBellP .bi.new{background:#fff8ea}#tBellP .bi small{color:#6b7a89;font-size:11.5px}#tBellP .be{padding:14px;color:#6b7a89;font-size:14px;margin:0}',
 '.pdfwrap{position:absolute;left:0;top:0;width:0;height:0;overflow:hidden}',
 '.html2pdf__overlay{direction:ltr!important;display:block!important}',
 '.html2pdf__container{position:absolute!important;left:0!important;right:auto!important;top:0!important;margin:0!important;transform:none!important}',
@@ -107,10 +111,11 @@ function open() { root.classList.remove('hide'); document.body.style.overflow = 
 function close() { root.classList.add('hide'); document.body.style.overflow = ''; clearInterval(T.auto); }
 function frame(inner) {
   var tabs = [['home', 'المتابعة'], ['sched', 'جدولة الاختبار'], ['settings', 'الإعدادات'], ['students', 'الطلاب'], ['questions', 'الأسئلة'], ['analysis', 'التحليل'], ['retake', 'الفرصة الثانية'], ['gift', 'خاص'], ['comments', 'التعليقات' + (newCom() ? ' (' + ar(newCom()) + ')' : '')], ['export', 'التصدير'], ['guests', 'الضيوف'], ['log', 'السجل']];
-  root.innerHTML = '<div class="tb"><h2 class="gh">مِحك<span>.</span> لوحة المعلم</h2><span class="sp"></span><button class="x" id="tRef">تحديث</button><button class="x" id="tOut">خروج</button><button class="x" id="tClose">إغلاق ✕</button></div>' +
+  root.innerHTML = '<div class="tb"><h2 class="gh">مِحك<span>.</span> لوحة المعلم</h2><span class="sp"></span><button class="x" id="tRef">تحديث</button><button class="x" id="tOut">خروج</button><button class="x" id="tClose">إغلاق ✕</button><button class="x bell" id="tBell" title="الإشعارات" aria-label="الإشعارات"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><b id="tBellN"></b></button></div>' +
     '<div class="tabs">' + tabs.map(function (t) { return '<button data-t="' + t[0] + '" class="' + (T.tab === t[0] ? 'on' : '') + '">' + t[1] + '</button>'; }).join('') + '</div><main id="tMain">' + inner + '</main>';
   [].forEach.call(root.querySelectorAll('.tabs button'), function (b) { b.onclick = function () { T.tab = b.getAttribute('data-t'); render(); }; });
   $('#tClose').onclick = close; $('#tRef').onclick = function () { this.textContent = 'جارٍ التحديث…'; this.disabled = true; loadData(); };
+  bindBell();
   $('#tOut').onclick = function () { T.token = null; try { localStorage.removeItem('mihak_t'); } catch (e) {} close(); };
 }
 try { T.token = localStorage.getItem('mihak_t'); } catch (e) {}
@@ -152,7 +157,7 @@ function loadData() {
   if (!T.data) root.innerHTML = '<div class="loading" style="padding-top:30vh"><div class="spin"></div>جارٍ تحميل البيانات…</div>';
   return api({ action: 'tdata' }).then(function (r) {
     if (!r.ok) { loginView(r.err); return; }
-    normalize_(r); startWatch();
+    normalize_(r); startWatch(); setTimeout(backfillAlerts, 1500);
     if (T.data) diffAlerts(T.data.students, r.students);
     T.data = r; T.bankUnit = {}; r.bank.forEach(function (b) { T.bankUnit[b.id] = b.unit; });
     T.units = []; r.bank.slice().sort(function (a, b) { return a.id - b.id; }).forEach(function (b) { if (T.units.indexOf(b.unit) < 0) T.units.push(b.unit); });
@@ -202,8 +207,46 @@ function diffAlerts(oldA, newA) {
     }
   });
 }
+/* ---------- الإشعارات: تُحفظ كلها في الجهاز ولا يضيع منها شيء ---------- */
+function loadAlerts() { if (T.alerts) return T.alerts; try { T.alerts = JSON.parse(localStorage.getItem('mihak_alerts') || '[]'); } catch (e) { T.alerts = []; } T.alertSeen = +(function () { try { return localStorage.getItem('mihak_alerts_seen'); } catch (e) { return 0; } })() || 0; return T.alerts; }
+function saveAlerts() { try { localStorage.setItem('mihak_alerts', JSON.stringify(T.alerts.slice(0, 3000))); localStorage.setItem('mihak_alerts_seen', String(T.alertSeen || 0)); } catch (e) {} }
+function addAlert(a) { loadAlerts(); T.alerts.unshift(a); T.alerts.sort(function (x, y) { return y.t - x.t; }); saveAlerts(); bellCount(); if (T.bellOpen) drawBell(); }
+function bellCount() { var b = document.getElementById('tBellN'); if (!b) return; var n = loadAlerts().filter(function (a) { return a.t > (T.alertSeen || 0); }).length; b.textContent = n ? (n > 99 ? '٩٩+' : ar(n)) : ''; b.style.display = n ? '' : 'none'; }
+function alertTime(t) { var d = new Date(t), now = new Date(); var same = d.toDateString() === now.toDateString(); return (same ? '' : HF({ weekday: 'long', day: 'numeric', month: 'long' }).format(d) + ' — ') + hm12(t); }
+function drawBell() {
+  var p = document.getElementById('tBellP'); if (!p) return; var A = loadAlerts(), seen = T.bellSeenBefore || 0;
+  p.innerHTML = '<div class="bh"><b>الإشعارات</b><small>' + ar(A.length) + ' إشعارًا محفوظًا</small></div>' +
+    (A.length ? '<div class="bl">' + A.map(function (a) { return '<div class="bi' + (a.t > seen ? ' new' : '') + '" style="border-inline-start-color:' + (a.c || '#0f5a55') + '"><span>' + esc(a.text) + '</span><small>' + esc(alertTime(a.t)) + '</small></div>'; }).join('') + '</div>'
+      : '<p class="be">لا توجد إشعارات بعد. ستظهر هنا عند فتح الكبسولات وبدء الطلاب وإرسالهم.</p>');
+}
+function bindBell() {
+  var b = document.getElementById('tBell'); if (!b) return; bellCount();
+  b.onclick = function (e) {
+    e.stopPropagation(); var p = document.getElementById('tBellP');
+    if (p) { p.remove(); T.bellOpen = false; return; }
+    p = document.createElement('div'); p.id = 'tBellP'; root.appendChild(p); T.bellOpen = true;
+    T.bellSeenBefore = T.alertSeen || 0; T.alertSeen = Date.now(); saveAlerts(); bellCount(); drawBell();
+    setTimeout(function () { document.addEventListener('click', function off(ev) { var q = document.getElementById('tBellP'); if (q && !q.contains(ev.target) && ev.target.id !== 'tBell') { q.remove(); T.bellOpen = false; document.removeEventListener('click', off); } }); }, 0);
+  };
+}
+/* ما فات أثناء إغلاق اللوحة يُستكمل من سجل الخادم */
+function backfillAlerts() {
+  if (T.backfilled) return; T.backfilled = true; var since = (loadAlerts()[0] || {}).t || (Date.now() - 2 * 86400000), until = Date.now();
+  api({ action: 'tlog' }).then(function (r) {
+    if (!r || !r.ok || !T.data) return; var nm = {}; T.data.students.forEach(function (s) { nm[String(s.acc).split('@')[0]] = s.name; });
+    var add = [];
+    r.rows.forEach(function (x) {
+      var t = x[0], acc = String(x[1] || '').split('@')[0], ev = x[2], d = String(x[3] || ''), n = nm[acc]; if (!t || t <= since || t > until || !n) return;
+      if (ev === 'بدء') add.push({ t: t, text: n + ' بدأ الاختبار', c: '#8a5a00' });
+      else if (ev === 'إرسال') add.push({ t: t, text: n + ' أرسل اختباره' + (/تجاوز حد الخروج/.test(d) ? ' (أُرسل تلقائيًا بسبب الخروج)' : /انتهاء الوقت|الوقت/.test(d) ? ' (انتهى الوقت)' : ''), c: '#1e8449' });
+      else if (ev === 'خروج من الصفحة') add.push({ t: t, text: n + ' غادر صفحة الاختبار', c: '#b03a2e' });
+      else if (ev === 'رمز خاطئ') add.push({ t: t, text: n + ' أدخل رمزًا خاطئًا', c: '#b03a2e' });
+    });
+    if (add.length) { loadAlerts(); T.alerts = T.alerts.concat(add).sort(function (a, b) { return b.t - a.t; }); saveAlerts(); bellCount(); if (T.bellOpen) drawBell(); }
+  }).catch(function () {});
+}
 function pushAlert(text, color) {
-  T.alerts = T.alerts || []; T.alerts.unshift({ t: Date.now(), text: text, c: color || '#0f5a55' }); T.alerts = T.alerts.slice(0, 40);
+  addAlert({ t: Date.now(), text: text, c: color || '#0f5a55' });
   var box = document.getElementById('mkToasts'); if (!box) { box = document.createElement('div'); box.id = 'mkToasts'; box.style.cssText = 'position:fixed;bottom:16px;left:16px;right:16px;z-index:99999;display:flex;flex-direction:column;gap:8px;align-items:center;pointer-events:none'; document.body.appendChild(box); }
   var el = document.createElement('div'); el.style.cssText = 'max-width:460px;width:100%;background:#fff;border-right:6px solid ' + (color || '#0f5a55') + ';box-shadow:0 8px 24px rgba(0,0,0,.18);border-radius:14px;padding:12px 14px;font:600 15px "Graphik Arabic",system-ui;color:#1d2b3a;direction:rtl;pointer-events:auto';
   el.textContent = text; box.appendChild(el); setTimeout(function () { el.remove(); }, 9000);
@@ -368,7 +411,7 @@ function vRetake() {
     (function () { var to = again[0] && again[0].ownTo, left = to ? Math.floor((to - Date.now()) / 60000) : 9999, dur = +T.data.settings.durationMin || 0;
       var info = to ? '<div style="margin:8px 0;padding:9px 12px;border-radius:12px;background:#eef6f5;color:#0f5a55;font-size:13.5px;font-weight:600">موعدهم الحالي: يُغلق ' + esc(niceTime(to)) + ' — الباقي ' + (left >= 60 ? ar(Math.floor(left / 60)) + ' س ' + ar(left % 60) + ' د' : minAr(Math.max(0, left))) + '، ومدة الاختبار ' + minAr(dur) + '</div>' : '';
       return info + (to && left < dur ? '<div style="margin:8px 0;padding:10px 12px;border-radius:12px;background:#fbeceb;color:#b03a2e;font-size:13.5px;font-weight:600">تنبيه: الباقي على إغلاق الفرصة الثانية ' + minAr(Math.max(0, left)) + '، وهو أقل من مدة الاختبار (' + minAr(dur) + '). من يبدأ الآن سيُقطع وقته عند الإغلاق؛ مدّد الموعد بإعادة فتح الفرصة بوقت أطول.</div>' : ''); })() +
-    (T.alerts && T.alerts.length ? '<div style="margin:8px 0;padding:10px 12px;border-radius:12px;background:#f4f8f8;font-size:13px;max-height:150px;overflow:auto"><b style="font-size:13.5px">آخر التنبيهات</b>' + T.alerts.slice(0, 12).map(function (x) { return '<div style="margin-top:4px;color:' + x.c + '">' + ar(hm(x.t)) + ' — ' + esc(x.text) + '</div>'; }).join('') + '</div>' : '') +
+    (loadAlerts().length ? '<div style="margin:8px 0;padding:10px 12px;border-radius:12px;background:#f4f8f8;font-size:13px;max-height:150px;overflow:auto"><b style="font-size:13.5px">آخر التنبيهات</b>' + T.alerts.slice(0, 12).map(function (x) { return '<div style="margin-top:4px;color:' + x.c + '">' + ar(hm(x.t)) + ' — ' + esc(x.text) + '</div>'; }).join('') + '</div>' : '') +
     '<p style="margin:6px 0 8px;font-size:12.5px;color:#6b7a89">اضغط «ولي الأمر» أو «الطالب» لفتح واتساب برسالة قصيرة فيها رابط كبسولة خاصة به: رسالتك كاملة باسمه ودرجته وموعده، وزر الدخول للاختبار. تظهر علامة ✓ على ما أرسلته.</p>' +
     '<div class="rtrow rth"><div class="rtn">الطالب</div><div class="rtw">الإرسال</div><div class="rtc">الحالة</div><div class="rtc">الدرجة</div></div>' +
     again.map(function (s) {
