@@ -677,9 +677,15 @@ function studentDrawer(acc) {
     var bs = d.querySelectorAll('.in button'); [].forEach.call(bs, function (x) { x.disabled = true; }); msg('جارٍ التنفيذ…', true);
     api(body).then(function (r) {
       if (r.ok) { pushAlert('✓ ' + okText + ' — ' + s.name, '#1e8449'); loadData().then(function () { d.remove(); studentDrawer(acc); var m2 = root.querySelector('.drawer #dMsg'); if (m2) m2.innerHTML = '<span class="ok">✓ ' + esc(okText) + '</span>'; }); }
+      else if (r.running && !body.force) { [].forEach.call(bs, function (x) { x.disabled = false; }); msg(r.err);
+        if (window.confirm(r.err + '.\n\nإعادة الفتح الآن تقطع اختباره وتمسح ما أجاب به في هذه المحاولة.\nهل تريد المتابعة رغم ذلك؟')) { body.force = true; act(body, okText); } }
       else { [].forEach.call(bs, function (x) { x.disabled = false; }); msg(r.err); }
     }).catch(function (e) { [].forEach.call(bs, function (x) { x.disabled = false; }); msg((e && e.message) || 'تعذّر الاتصال'); });
   };
+  api({ action: 'tstudent', op: 'peek', account: s.acc }).then(function (r) {
+    if (!r || !r.ok || !d.parentNode) return;
+    if (r.status !== s.status) { s.status = r.status; s.start = r.start; s.sent = r.sent; s.s20 = r.s20; d.remove(); studentDrawer(acc); var m2 = root.querySelector('.drawer #dMsg'); if (m2) m2.innerHTML = '<span class="ok">تحدّثت حالة الطالب الآن: ' + esc(r.status) + '</span>'; }
+  }).catch(function () {});
   d.onclick = function (e) { if (e.target === d) d.remove(); };
   d.querySelector('#dX').onclick = function () { d.remove(); };
   [].forEach.call(d.querySelectorAll('[data-m]'), function (b) { b.onclick = function () { act({ op: 'extend', minutes: +b.getAttribute('data-m') }, 'تم التمديد'); }; });
