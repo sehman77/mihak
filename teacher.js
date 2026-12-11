@@ -386,6 +386,8 @@ function vRetake() {
     (sent.length ? sent.map(function (s) { var b = bandOf(+s.s20); return '<label class="rt"><input type="checkbox" data-a="' + s.acc + '"' + (T.rtSel[s.acc] ? ' checked' : '') + '><span>' + esc(s.name) + ' <small>' + esc(s.cls) + (s.retake ? ' · سبق إعادة فتحه' : '') + '</small></span><span class="s" style="background:' + b.c + ';min-width:74px;text-align:center">' + ar(s.s20) + ' من ٢٠</span></label>'; }).join('') : '<p style="color:#6b7a89">لا يوجد طلاب أرسلوا في هذا الاختيار.</p>') +
     '<div class="rtbar"><button class="b" id="rtGo" style="width:100%"' + (n ? '' : ' disabled') + '>افتح الفرصة الثانية لـ ' + ar(n) + ' ' + (n > 2 && n < 11 ? 'طلاب' : 'طالبًا') + '</button><div class="msg" id="rtMsg"></div></div></div>';
   h = h.replace('<!--AGAIN-->', againH);
+  if (!T.rtAdd) h = chips() + againH + '<div class="card" style="text-align:center"><button class="b" id="rtAdd" style="padding:10px 22px">＋ إضافة طلاب للفرصة الثانية</button><div style="font-size:12.5px;color:#6b7a89;margin-top:6px">تفتح قائمة الطلاب لتختار منها من تُفتح له الفرصة الثانية</div></div>';
+  else h = h.replace('<h3>فتح فرصة ثانية جديدة</h3>', '<div class="row" style="justify-content:space-between;align-items:center"><h3 style="margin:0">إضافة طلاب للفرصة الثانية</h3><button class="b l" id="rtHide" style="padding:6px 14px">إخفاء القائمة</button></div>');
   frame(h); bindChips();
   var need = again.filter(function (x) { return !(T.inv && T.inv[x.acc]); }).map(function (x) { return x.acc; });
   if (need.length && !T.invLoading) { T.invLoading = true; api({ action: 'tinvlinks', accounts: need }).then(function (r) { T.invLoading = false; if (r.ok) { T.inv = T.inv || {}; for (var k in r.links) T.inv[k] = r.links[k]; if (T.tab === 'retake') vRetake(); } }, function () { T.invLoading = false; }); }
@@ -418,6 +420,9 @@ function vRetake() {
     var b = this, t = b.textContent; b.disabled = true; b.textContent = 'جارٍ الإعداد…';
     Promise.resolve().then(function () { return retakePDF(again); }).catch(function (e) { alert(e.message || 'تعذّر إعداد الملف'); }).then(function () { b.disabled = false; b.textContent = t; });
   };
+  var ad = root.querySelector('#rtAdd'); if (ad) ad.onclick = function () { T.rtAdd = true; vRetake(); };
+  var hd = root.querySelector('#rtHide'); if (hd) hd.onclick = function () { T.rtAdd = false; vRetake(); window.scrollTo(0, 0); };
+  if (!T.rtAdd) return;
   root.querySelector('#rtMax').onchange = function () { var v = +this.value; if (v >= 1 && v <= 20) { T.rtMax = v; T.rtSel = null; vRetake(); } };
   root.querySelector('#rtToSched').onclick = function () { T.tab = 'sched'; T.schedKind = 'rt'; render(); };
   [].forEach.call(root.querySelectorAll('.rt input[data-a]'), function (c) { c.onchange = function () { if (c.checked) T.rtSel[c.getAttribute('data-a')] = 1; else delete T.rtSel[c.getAttribute('data-a')]; vRetake(); }; });
@@ -431,8 +436,8 @@ function vRetake() {
     btn.disabled = true; btn.textContent = 'جارٍ الفتح…';
     api({ action: 'tretake', accounts: accs, from: f, to: t }).then(function (r) {
       if (!r.ok) throw new Error(r.err);
-      T.rtSel = null; T.rtKey = null;
-      return loadData().then(function () { var mm = root.querySelector('#rtMsg'); if (mm) mm.innerHTML = '<span class="ok">فُتحت الفرصة الثانية لـ ' + ar(r.done) + ' طالبًا' + (r.fail.length ? '، وتعذّر: ' + esc(r.fail.join('، ')) : '') + '</span>'; });
+      T.rtSel = null; T.rtKey = null; T.rtAdd = false;
+      return loadData().then(function () { pushAlert('فُتحت الفرصة الثانية لـ ' + ar(r.done) + ' ' + (r.done > 2 && r.done < 11 ? 'طلاب' : 'طالبًا') + (r.fail.length ? '، وتعذّر: ' + r.fail.join('، ') : ''), '#1e8449'); });
     }).catch(function (e) { if (e && e.net) { m.innerHTML = '<span class="er">' + esc(e.message) + '، وقد يكون الفتح تمّ فعلًا. جارٍ التحقق من النتيجة…</span>'; setTimeout(loadData, 3000); return; }
       btn.disabled = false; btn.textContent = 'أعد المحاولة'; m.innerHTML = '<span class="er">' + esc(e.message || 'تعذّر الاتصال') + '</span>'; });
   };
