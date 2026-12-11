@@ -323,7 +323,7 @@ function waSent(acc, who) { try { return !!localStorage.getItem('mihak_wa_' + ac
 function localNum(p) { var n = waNum(p); return n && n.indexOf('966') === 0 ? '0' + n.slice(3) : (n || '—'); }
 function niceTime(ms) {
   if (!ms) return '—';
-  try { return new Date(ms).toLocaleString('ar-SA-u-ca-gregory-nu-arab', { weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' }); } catch (e) { return fmt(ms); }
+  try { return HLONG.format(new Date(ms)).replace(/\s*هـ\s*$/, '') + 'هـ — الساعة ' + hm12(ms); } catch (e) { return fmt(ms); }
 }
 function retakeMsg(s, who) {
   var pv = s.prev && s.prev.s20 !== undefined && s.prev.s20 !== null ? ar(s.prev.s20) : '—';
@@ -359,7 +359,7 @@ function vRetake() {
   var sent = list().filter(function (s) { return s.status === 'أُرسل' && s.s20 !== null; }).sort(function (a, b) { return a.s20 - b.s20 || a.name.localeCompare(b.name, 'ar'); });
   if (!T.rtSel || T.rtKey !== T.rtMax + '|' + T.cls) { T.rtSel = {}; T.rtKey = T.rtMax + '|' + T.cls; sent.forEach(function (s) { if (s.s20 < T.rtMax) T.rtSel[s.acc] = 1; }); }
   var n = sent.filter(function (s) { return T.rtSel[s.acc]; }).length;
-  if (!T.rtFrom || T.rtFrom < Date.now() - 10 * 60000) { var d = new Date(); d.setSeconds(0, 0); d.setMinutes(Math.ceil(d.getMinutes() / 5) * 5); T.rtFrom = d.getTime(); T.rtTo = T.rtFrom + 3 * 3600000; }
+  if (false) { var d = new Date(); d.setSeconds(0, 0); d.setMinutes(Math.ceil(d.getMinutes() / 5) * 5); T.rtFrom = d.getTime(); T.rtTo = T.rtFrom + 3 * 3600000; }
   var againH = '';
   var again = list().filter(function (s) { return s.retake > 0 && s.ownTo && s.status !== 'أُرسل'; });
   if (again.length) againH = '<div class="card"><div class="row" style="justify-content:space-between;align-items:center;gap:8px"><h3 style="color:#0f5c5a;margin:0">✓ في فرصتهم الثانية الآن (' + ar(again.length) + ')</h3><div class="row" style="gap:8px"><button class="b r" id="rtPdf" style="padding:7px 14px">كشف التواصل — PDF</button><button class="b l" id="rtCancel" style="padding:7px 14px">إلغاء الفرصة الثانية لهم</button></div></div><div class="msg" id="rtCMsg"></div>' +
@@ -377,9 +377,10 @@ function vRetake() {
             return '<button class="b wa" data-wa="' + c.who + '" data-a="' + s.acc + '" style="padding:6px 10px;background:' + (done ? '#e8f6ee;color:#1e8449' : main ? '#25a35a;color:#fff' : '#fff;color:#1e8449;border:1px solid #25a35a') + '"' + (c.shared ? ' title="جوال الطالب هو جوال ولي الأمر نفسه، فتكفي رسالة واحدة"' : '') + '>' + (done ? '✓ ' : '') + c.label + '</button>'; }).join(''); })() + '</div>';
     }).join('') + '</div>';
   var h = chips() +
-    '<div class="card"><h3>فتح فرصة ثانية جديدة</h3><p style="margin:0 0 10px;color:#6b7a89;font-size:14px">يُفتح الاختبار للطلاب المحددين وحدهم في الوقت الذي تختاره، وتُعتمد لكل طالب <b>الدرجة الأعلى</b> من محاولتيه. ويأتي كل طالب <b>نموذج جديد</b> يختلف عن نموذجه السابق في ترتيب الأسئلة والخيارات والأرقام.</p>' +
+    '<div class="card"><h3>فتح فرصة ثانية جديدة</h3><p style="margin:0 0 10px;color:#6b7a89;font-size:14px">يُفتح الاختبار للطلاب المحددين وحدهم في موعد الفرصة الثانية، وتُعتمد لكل طالب <b>الدرجة الأعلى</b> من محاولتيه. ويأتي كل طالب <b>نموذج جديد</b> يختلف عن نموذجه السابق في ترتيب الأسئلة والخيارات والأرقام.</p>' +
     '<div class="row" style="align-items:center;gap:8px"><label style="margin:0">حدّد تلقائيًا من درجتهم أقل من</label><input type="number" id="rtMax" min="1" max="20" value="' + T.rtMax + '" style="width:80px"><span>من ٢٠</span></div>' +
-    timeBox('rt', T.rtFrom, T.rtTo, +T.data.settings.durationMin || 90, 'هذا الموعد للطلاب الذين تحددهم في القائمة أدناه فقط، ولا يغيّر موعد من فُتحت لهم من قبل. والمدة هي مدة الاختبار لجميع الطلاب؛ فإن غيّرتها هنا تغيّرت في «الإعدادات» أيضًا.') + '</div>' +
+    (function () { var w = rtWin(), ok = w.from && w.to && w.to > Date.now();
+      return '<div style="margin-top:12px;padding:10px 12px;border-radius:12px;background:' + (ok ? '#eef6f5;color:#0f5a55' : '#fbeceb;color:#b03a2e') + ';font-size:14px;font-weight:600">' + (ok ? 'موعد الفرصة الثانية: من ' + esc(niceTime(w.from)) + ' إلى ' + esc(niceTime(w.to)) : 'لم يُحدَّد موعد صالح للفرصة الثانية بعد') + ' <button class="b l" id="rtToSched" style="padding:4px 12px;margin-inline-start:6px;font-size:13px">' + (ok ? 'تعديل الموعد' : 'حدّد الموعد') + '</button><div style="font-weight:400;font-size:12.5px;margin-top:4px">يُضبط الموعد من تبويب «جدولة الاختبار» فقط، ويسري على كل من في الفرصة الثانية.</div></div>'; })() +
     '<!--AGAIN-->' +
     '<div class="card"><div class="row" style="justify-content:space-between;align-items:center"><h3 style="margin:0">الطلاب (' + ar(sent.length) + ')</h3><span><button class="b l" id="rtAll" style="padding:6px 12px">تحديد الكل</button> <button class="b l" id="rtNone" style="padding:6px 12px">إلغاء الكل</button></span></div>' +
     (sent.length ? sent.map(function (s) { var b = bandOf(+s.s20); return '<label class="rt"><input type="checkbox" data-a="' + s.acc + '"' + (T.rtSel[s.acc] ? ' checked' : '') + '><span>' + esc(s.name) + ' <small>' + esc(s.cls) + (s.retake ? ' · سبق إعادة فتحه' : '') + '</small></span><span class="s" style="background:' + b.c + ';min-width:74px;text-align:center">' + ar(s.s20) + ' من ٢٠</span></label>'; }).join('') : '<p style="color:#6b7a89">لا يوجد طلاب أرسلوا في هذا الاختيار.</p>') +
@@ -418,21 +419,17 @@ function vRetake() {
     Promise.resolve().then(function () { return retakePDF(again); }).catch(function (e) { alert(e.message || 'تعذّر إعداد الملف'); }).then(function () { b.disabled = false; b.textContent = t; });
   };
   root.querySelector('#rtMax').onchange = function () { var v = +this.value; if (v >= 1 && v <= 20) { T.rtMax = v; T.rtSel = null; vRetake(); } };
-  var tbx = bindTimeBox('rt');
-  tbx.onchange = function () { T.rtFrom = tbx.from; T.rtTo = tbx.to; };
+  root.querySelector('#rtToSched').onclick = function () { T.tab = 'sched'; T.schedKind = 'rt'; render(); };
   [].forEach.call(root.querySelectorAll('.rt input[data-a]'), function (c) { c.onchange = function () { if (c.checked) T.rtSel[c.getAttribute('data-a')] = 1; else delete T.rtSel[c.getAttribute('data-a')]; vRetake(); }; });
   root.querySelector('#rtAll').onclick = function () { sent.forEach(function (s) { T.rtSel[s.acc] = 1; }); vRetake(); };
   root.querySelector('#rtNone').onclick = function () { T.rtSel = {}; vRetake(); };
   root.querySelector('#rtGo').onclick = function () {
     var btn = this, accs = sent.filter(function (s) { return T.rtSel[s.acc]; }).map(function (s) { return s.acc; });
-    tbx.check(); var f = tbx.from, t = tbx.to, m = root.querySelector('#rtMsg'), newDur = tbx.dur, oldDur = +T.data.settings.durationMin || 0;
-    if (!tbx.valid) { m.innerHTML = '<span class="er">صحّح الموعد أولًا كما في المربع الأحمر</span>'; return; }
-    T.rtFrom = f; T.rtTo = t;
-    if (!confirm('سيُفتح الاختبار لـ ' + ar(accs.length) + ' ' + (accs.length > 2 && accs.length < 11 ? 'طلاب' : 'طالبًا') + ' من ' + fmt(f) + ' إلى ' + fmt(t) + '، وتُعتمد لكل منهم الدرجة الأعلى من المحاولتين. متابعة؟')) return;
-    if (newDur !== oldDur && !confirm('ستتغير مدة الاختبار من ' + minAr(oldDur) + ' إلى ' + minAr(newDur) + ' لجميع الطلاب. متابعة؟')) return;
+    var w = rtWin(), f = Math.max(w.from || 0, Date.now()), t = w.to, m = root.querySelector('#rtMsg'), dur = +T.data.settings.durationMin || 0;
+    if (!t || t - f < dur * 60000) { m.innerHTML = '<span class="er">موعد الفرصة الثانية غير صالح أو لا يكفي لمدة الاختبار؛ اضبطه من «جدولة الاختبار» أولًا</span>'; return; }
+    if (!confirm('سيُفتح الاختبار لـ ' + ar(accs.length) + ' ' + (accs.length > 2 && accs.length < 11 ? 'طلاب' : 'طالبًا') + ' من ' + niceTime(f) + ' إلى ' + niceTime(t) + '، وتُعتمد لكل منهم الدرجة الأعلى من المحاولتين. متابعة؟')) return;
     btn.disabled = true; btn.textContent = 'جارٍ الفتح…';
-    var c0 = T.data.settings, pre = newDur === oldDur ? Promise.resolve({ ok: true }) : api({ action: 'tsettings', settings: { durationMin: newDur } });
-    pre.then(function (r0) { if (!r0.ok) throw new Error(r0.err); c0.durationMin = newDur; return api({ action: 'tretake', accounts: accs, from: f, to: t }); }).then(function (r) {
+    api({ action: 'tretake', accounts: accs, from: f, to: t }).then(function (r) {
       if (!r.ok) throw new Error(r.err);
       T.rtSel = null; T.rtKey = null;
       return loadData().then(function () { var mm = root.querySelector('#rtMsg'); if (mm) mm.innerHTML = '<span class="ok">فُتحت الفرصة الثانية لـ ' + ar(r.done) + ' طالبًا' + (r.fail.length ? '، وتعذّر: ' + esc(r.fail.join('، ')) : '') + '</span>'; });
@@ -461,7 +458,7 @@ function vHome() {
     '<div class="card"><h3>يختبرون الآن</h3>' + runningTable() + '</div>' +
     '<p class="note">تتحدّث هذه الصفحة تلقائيًا كل ٣٠ ثانية.</p>';
   frame(h); bindChips(); bindScoreMap();
-  $('#tToSet').onclick = function () { T.tab = 'settings'; render(); };
+  $('#tToSet').onclick = function () { T.tab = 'sched'; T.schedKind = 'main'; render(); };
   $('#tToggle').onclick = function () {
     var x = { isOpen: !open };
     if (!open && !cfg.startAt) x.startAt = Date.now() - 60000;
@@ -558,16 +555,52 @@ function bindTimeBox(p) {
   g('Dur').oninput = check; g('Dur').onchange = check;
   check(); box.check = check; return box;
 }
+function rtWin() {
+  var c = T.data.settings, f = c.rtFrom || 0, t = c.rtTo || 0;
+  if (!f || !t) { var a = (T.data.students || []).filter(function (x) { return x.retake > 0 && x.ownTo && x.status !== 'أُرسل'; })[0]; if (a) { f = a.ownFrom || 0; t = a.ownTo; } }
+  return { from: f, to: t };
+}
 function vSched() {
-  var c = T.data.settings;
-  var h = '<div class="card"><h3>جدولة الاختبار</h3>' +
-    '<label>عنوان الاختبار</label><input id="sTitle" value="' + esc(c.examTitle) + '">' +
-    timeBox('s', c.startAt, c.endAt, c.durationMin) +
-    '<div class="grid2" style="margin-top:10px"><div><label>الحالة</label><select id="sOpen"><option value="1"' + (c.isOpen === 'نعم' ? ' selected' : '') + '>مفتوح</option><option value="0"' + (c.isOpen !== 'نعم' ? ' selected' : '') + '>مغلق</option></select></div></div>' +
-    '<p class="note" style="margin-top:12px">للفتح والإغلاق التلقائي: حدّد «يبدأ» و«ينتهي» واجعل الحالة «مفتوح»؛ فلا يدخل أحد قبل البداية، ويُغلق الاختبار عند النهاية وتُرسل إجابات من لم يرسل تلقائيًا. يبدأ وقت كل طالب لحظة ضغطه «ابدأ الاختبار»، ولا يتجاوز وقت الانتهاء العام. الطالب الذي تمدّد له يُضاف وقته إلى المدة وإلى وقت الانتهاء.</p>' +
-    '<div class="row"><button class="b" id="sSave">حفظ الإعدادات</button></div><div class="msg" id="sMsg"></div></div>';
-;
+  var c = T.data.settings, k = T.schedKind || 'main';
+  var inRt = (T.data.students || []).filter(function (x) { return x.retake > 0 && x.status !== 'أُرسل'; }).length;
+  var sel = '<label>نوع الاختبار</label><select id="sKind">' +
+    '<option value="p1" disabled>اختبار الفترة الأولى — قريبًا بإذن الله</option>' +
+    '<option value="main"' + (k === 'main' ? ' selected' : '') + '>اختبار الفترة الثانية</option>' +
+    '<option value="rt"' + (k === 'rt' ? ' selected' : '') + '>الفرصة الثانية لاختبار الفترة الثانية</option>' +
+    '<option value="fin" disabled>الاختبار النهائي — قريبًا بإذن الله</option></select>';
+  var h;
+  if (k === 'rt') {
+    var w = rtWin();
+    h = '<div class="card"><h3>جدولة الاختبار</h3>' + sel +
+      timeBox('q', w.from, w.to, c.durationMin, 'هذا موعد الفرصة الثانية الوحيد: يسري فورًا على من في الفرصة الثانية الآن ولم يُرسلوا (' + ar(inRt) + ' ' + (inRt > 2 && inRt < 11 ? 'طلاب' : 'طالبًا') + ')، وعلى كل من تفتح له الفرصة بعد ذلك من تبويب «الفرصة الثانية». والمدة واحدة لجميع الطلاب.') +
+      '<div class="row" style="margin-top:12px"><button class="b" id="qSave">حفظ موعد الفرصة الثانية</button></div><div class="msg" id="qMsg"></div></div>';
+  } else {
+    h = '<div class="card"><h3>جدولة الاختبار</h3>' + sel +
+      '<label style="margin-top:10px">عنوان الاختبار</label><input id="sTitle" value="' + esc(c.examTitle) + '">' +
+      timeBox('s', c.startAt, c.endAt, c.durationMin) +
+      '<div class="grid2" style="margin-top:10px"><div><label>الحالة</label><select id="sOpen"><option value="1"' + (c.isOpen === 'نعم' ? ' selected' : '') + '>مفتوح</option><option value="0"' + (c.isOpen !== 'نعم' ? ' selected' : '') + '>مغلق</option></select></div></div>' +
+      '<p class="note" style="margin-top:12px">للفتح والإغلاق التلقائي: حدّد «يبدأ» و«ينتهي» واجعل الحالة «مفتوح»؛ فلا يدخل أحد قبل البداية، ويُغلق الاختبار عند النهاية وتُرسل إجابات من لم يرسل تلقائيًا. يبدأ وقت كل طالب لحظة ضغطه «ابدأ الاختبار»، ولا يتجاوز وقت الانتهاء العام. الطالب الذي تمدّد له يُضاف وقته إلى المدة وإلى وقت الانتهاء.</p>' +
+      '<div class="row"><button class="b" id="sSave">حفظ الإعدادات</button></div><div class="msg" id="sMsg"></div></div>';
+  }
   frame(h);
+  $('#sKind').onchange = function () { T.schedKind = this.value; vSched(); };
+  if (k === 'rt') {
+    var tq = bindTimeBox('q');
+    $('#qSave').onclick = function () {
+      tq.check(); var m = $('#qMsg'), btn = this, oldDur = +c.durationMin || 0;
+      if (!tq.valid) { m.innerHTML = '<span class="er">صحّح الموعد أولًا كما في المربع الأحمر</span>'; return; }
+      if (!confirm('سيصبح موعد الفرصة الثانية من ' + niceTime(tq.from) + ' إلى ' + niceTime(tq.to) + '، ويسري على ' + ar(inRt) + ' ' + (inRt > 2 && inRt < 11 ? 'طلاب' : 'طالبًا') + ' في الفرصة الثانية الآن.' + (tq.dur !== oldDur ? '\nوتتغير مدة الاختبار من ' + minAr(oldDur) + ' إلى ' + minAr(tq.dur) + ' لجميع الطلاب.' : '') + '\n\nمتابعة؟')) return;
+      btn.disabled = true; btn.textContent = 'جارٍ الحفظ…';
+      var pre = tq.dur === oldDur ? Promise.resolve({ ok: true }) : api({ action: 'tsettings', settings: { durationMin: tq.dur } });
+      pre.then(function (r0) { if (!r0.ok) throw new Error(r0.err); c.durationMin = tq.dur; return api({ action: 'tretakewin', from: tq.from, to: tq.to }); }).then(function (r) {
+        if (!r.ok) throw new Error(r.err);
+        c.rtFrom = tq.from; c.rtTo = tq.to;
+        return loadData().then(function () { var mm = $('#qMsg'); if (mm) mm.innerHTML = '<span class="ok">حُفظ موعد الفرصة الثانية، وطُبّق على ' + ar(r.n) + ' ' + (r.n > 2 && r.n < 11 ? 'طلاب' : 'طالبًا') + '</span>'; });
+      }).catch(function (e) { if (e && e.net) { m.innerHTML = '<span class="er">' + esc(e.message) + '، وقد يكون الحفظ تمّ فعلًا. جارٍ التحقق…</span>'; setTimeout(loadData, 3000); return; }
+        btn.disabled = false; btn.textContent = 'حفظ موعد الفرصة الثانية'; m.innerHTML = '<span class="er">' + esc(e.message || 'تعذّر الاتصال') + '</span>'; });
+    };
+    return;
+  }
   var tb = bindTimeBox('s');
   $('#sSave').onclick = function () {
     tb.check(); var x = { examTitle: $('#sTitle').value.trim(), startAt: tb.from, endAt: tb.to, durationMin: tb.dur, isOpen: $('#sOpen').value === '1' };
