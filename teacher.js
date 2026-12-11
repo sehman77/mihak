@@ -387,7 +387,7 @@ function vRetake() {
     '<div class="rtbar"><button class="b" id="rtGo" style="width:100%"' + (n ? '' : ' disabled') + '>افتح الفرصة الثانية لـ ' + ar(n) + ' ' + (n > 2 && n < 11 ? 'طلاب' : 'طالبًا') + '</button><div class="msg" id="rtMsg"></div></div></div>';
   h = h.replace('<!--AGAIN-->', againH);
   if (!T.rtAdd) h = chips() + againH + '<div class="card" style="text-align:center"><button class="b" id="rtAdd" style="padding:10px 22px">＋ إضافة طلاب للفرصة الثانية</button><div style="font-size:12.5px;color:#6b7a89;margin-top:6px">تفتح قائمة الطلاب لتختار منها من تُفتح له الفرصة الثانية</div></div>';
-  else h = h.replace('<h3>فتح فرصة ثانية جديدة</h3>', '<div class="row" style="justify-content:space-between;align-items:center"><h3 style="margin:0">إضافة طلاب للفرصة الثانية</h3><button class="b l" id="rtHide" style="padding:6px 14px">إخفاء القائمة</button></div>');
+  else h = h.replace('<h3>فتح فرصة ثانية جديدة</h3>', '<h3>إضافة طلاب للفرصة الثانية</h3>').replace('<button class="b l" id="rtAll"', '<button class="b l" id="rtHide" style="padding:6px 12px">إخفاء القائمة</button> <button class="b l" id="rtAll"');
   frame(h); bindChips();
   var need = again.filter(function (x) { return !(T.inv && T.inv[x.acc]); }).map(function (x) { return x.acc; });
   if (need.length && !T.invLoading) { T.invLoading = true; api({ action: 'tinvlinks', accounts: need }).then(function (r) { T.invLoading = false; if (r.ok) { T.inv = T.inv || {}; for (var k in r.links) T.inv[k] = r.links[k]; if (T.tab === 'retake') vRetake(); } }, function () { T.invLoading = false; }); }
