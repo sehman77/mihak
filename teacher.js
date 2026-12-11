@@ -84,6 +84,7 @@ css.textContent = [
 '#tp .codebox{font-family:"Graphik Arabic";font-size:30px;letter-spacing:6px;color:#0f5c5a;text-align:center;background:#f1f6f6;border-radius:14px;padding:8px;direction:ltr}',
 '#tp select,.hpsel{-webkit-appearance:none;appearance:none;direction:rtl;text-align:right;text-align-last:right;background:#fff url("data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%2212%22 height=%228%22><path d=%22M1 1l5 5 5-5%22 fill=%22none%22 stroke=%22%230f5a55%22 stroke-width=%222%22/></svg>") no-repeat left 10px center;background-size:12px 8px;padding-left:30px!important;padding-right:12px!important}',
 '#tp input[type=number]{direction:rtl;text-align:right}',
+'#tp .rtrow{display:flex;align-items:center;gap:10px;padding:8px 2px;border-bottom:1px solid #eef1f4}#tp .rtn{flex:1;min-width:0}#tp .rtw{display:flex;gap:6px;flex-wrap:wrap;width:240px;justify-content:flex-start}#tp .rtc{width:90px;text-align:center;font-size:14px}#tp .rth{font-size:12.5px;color:#6b7a89;font-weight:700;border-bottom:2px solid #e3e9ee}#tp .rth .rtc{font-size:12.5px}@media(max-width:700px){#tp .rtrow{flex-wrap:wrap}#tp .rtn{flex-basis:100%}#tp .rth .rtw{display:none}#tp .rtc{width:auto;flex:1}}',
 '.pdfwrap{position:absolute;left:0;top:0;width:0;height:0;overflow:hidden}',
 '.html2pdf__overlay{direction:ltr!important;display:block!important}',
 '.html2pdf__container{position:absolute!important;left:0!important;right:auto!important;top:0!important;margin:0!important;transform:none!important}',
@@ -361,20 +362,24 @@ function vRetake() {
   var n = sent.filter(function (s) { return T.rtSel[s.acc]; }).length;
   if (false) { var d = new Date(); d.setSeconds(0, 0); d.setMinutes(Math.ceil(d.getMinutes() / 5) * 5); T.rtFrom = d.getTime(); T.rtTo = T.rtFrom + 3 * 3600000; }
   var againH = '';
-  var again = list().filter(function (s) { return s.retake > 0 && s.ownTo && s.status !== 'أُرسل'; });
+  var again = list().filter(function (s) { return s.retake > 0 && s.ownTo; });
   if (again.length) againH = '<div class="card"><div class="row" style="justify-content:space-between;align-items:center;gap:8px"><h3 style="color:#0f5c5a;margin:0">✓ في فرصتهم الثانية الآن (' + ar(again.length) + ')</h3><div class="row" style="gap:8px"><button class="b r" id="rtPdf" style="padding:7px 14px">كشف التواصل — PDF</button><button class="b l" id="rtCancel" style="padding:7px 14px">إلغاء الفرصة الثانية لهم</button></div></div><div class="msg" id="rtCMsg"></div>' +
     (function () { var to = again[0] && again[0].ownTo, left = to ? Math.floor((to - Date.now()) / 60000) : 9999, dur = +T.data.settings.durationMin || 0;
       var info = to ? '<div style="margin:8px 0;padding:9px 12px;border-radius:12px;background:#eef6f5;color:#0f5a55;font-size:13.5px;font-weight:600">موعدهم الحالي: يُغلق ' + esc(niceTime(to)) + ' — الباقي ' + (left >= 60 ? ar(Math.floor(left / 60)) + ' س ' + ar(left % 60) + ' د' : minAr(Math.max(0, left))) + '، ومدة الاختبار ' + minAr(dur) + '</div>' : '';
       return info + (to && left < dur ? '<div style="margin:8px 0;padding:10px 12px;border-radius:12px;background:#fbeceb;color:#b03a2e;font-size:13.5px;font-weight:600">تنبيه: الباقي على إغلاق الفرصة الثانية ' + minAr(Math.max(0, left)) + '، وهو أقل من مدة الاختبار (' + minAr(dur) + '). من يبدأ الآن سيُقطع وقته عند الإغلاق؛ مدّد الموعد بإعادة فتح الفرصة بوقت أطول.</div>' : ''); })() +
     (T.alerts && T.alerts.length ? '<div style="margin:8px 0;padding:10px 12px;border-radius:12px;background:#f4f8f8;font-size:13px;max-height:150px;overflow:auto"><b style="font-size:13.5px">آخر التنبيهات</b>' + T.alerts.slice(0, 12).map(function (x) { return '<div style="margin-top:4px;color:' + x.c + '">' + ar(hm(x.t)) + ' — ' + esc(x.text) + '</div>'; }).join('') + '</div>' : '') +
     '<p style="margin:6px 0 8px;font-size:12.5px;color:#6b7a89">اضغط «ولي الأمر» أو «الطالب» لفتح واتساب برسالة قصيرة فيها رابط كبسولة خاصة به: رسالتك كاملة باسمه ودرجته وموعده، وزر الدخول للاختبار. تظهر علامة ✓ على ما أرسلته.</p>' +
+    '<div class="rtrow rth"><div class="rtn">الطالب</div><div class="rtw">الإرسال</div><div class="rtc">الحالة</div><div class="rtc">الدرجة</div></div>' +
     again.map(function (s) {
       var pv = s.prev && s.prev.s20 !== undefined && s.prev.s20 !== null ? ar(s.prev.s20) + ' من ٢٠' : '—';
       var sg = waSent(s.acc, 'g'), ss = waSent(s.acc, 's'), sb = waSent(s.acc, 'b');
-      return '<div style="display:flex;align-items:center;gap:8px;padding:8px 2px;border-bottom:1px solid #eef1f4;flex-wrap:wrap"><div style="flex:1;min-width:170px"><b style="font-size:14.5px">' + esc(s.name) + '</b><div style="font-size:12.5px;color:#6b7a89">' + esc(s.cls) + ' · السابقة: <b style="color:#b03a2e">' + pv + '</b> · ' + (s.status === 'جارٍ' ? '<b style="color:#8a5a00">يختبر الآن</b>' : esc(s.status)) + (function () { var o = s.opened || {}, k = Object.keys(o); return k.length ? ' · <span style="color:#2471a3">فُتحت الكبسولة: ' + k.map(function (w) { return WHO_AR[w] + ' ' + hm(o[w]); }).join('، ') + '</span>' : ' · <span style="color:#9aa7b3">لم تُفتح الكبسولة بعد</span>'; })() + '</div></div>' +
-        (function () { var cs = contactsOf(s); if (!cs.length) return '<span style="font-size:12.5px;color:#b03a2e">لا يوجد رقم جوال</span>';
+      var stH = s.status === 'أُرسل' ? '<b style="color:#1e8449">اختبر</b>' : s.status === 'جارٍ' ? '<b style="color:#8a5a00">يختبر الآن</b>' : '<b style="color:#b03a2e">لم يختبر</b>';
+      var grH = s.status === 'أُرسل' && s.s20 !== null && s.s20 !== undefined ? '<b style="color:#0f5a55">' + ar(s.s20) + ' من ٢٠</b>' : '<span style="color:#9aa7b3">—</span>';
+      return '<div class="rtrow"><div class="rtn"><b style="font-size:14.5px">' + esc(s.name) + '</b><div style="font-size:12.5px;color:#6b7a89">' + esc(s.cls) + ' · السابقة: <b style="color:#b03a2e">' + pv + '</b>' + (function () { var o = s.opened || {}, k = Object.keys(o); return k.length ? ' · <span style="color:#2471a3">فُتحت الكبسولة: ' + k.map(function (w) { return WHO_AR[w] + ' ' + hm(o[w]); }).join('، ') + '</span>' : ' · <span style="color:#9aa7b3">لم تُفتح الكبسولة بعد</span>'; })() + '</div></div>' +
+        '<div class="rtw">' + (function () { var cs = contactsOf(s); if (!cs.length) return '<span style="font-size:12.5px;color:#b03a2e">لا يوجد رقم جوال</span>';
           return cs.map(function (c) { var done = c.who === 'b' ? (sb || sg) : c.who === 'g' ? sg : ss, main = c.who !== 's';
-            return '<button class="b wa" data-wa="' + c.who + '" data-a="' + s.acc + '" style="padding:6px 10px;background:' + (done ? '#e8f6ee;color:#1e8449' : main ? '#25a35a;color:#fff' : '#fff;color:#1e8449;border:1px solid #25a35a') + '"' + (c.shared ? ' title="جوال الطالب هو جوال ولي الأمر نفسه، فتكفي رسالة واحدة"' : '') + '>' + (done ? '✓ ' : '') + c.label + '</button>'; }).join(''); })() + '</div>';
+            return '<button class="b wa" data-wa="' + c.who + '" data-a="' + s.acc + '" style="padding:6px 10px;background:' + (done ? '#e8f6ee;color:#1e8449' : main ? '#25a35a;color:#fff' : '#fff;color:#1e8449;border:1px solid #25a35a') + '"' + (c.shared ? ' title="جوال الطالب هو جوال ولي الأمر نفسه، فتكفي رسالة واحدة"' : '') + '>' + (done ? '✓ ' : '') + c.label + '</button>'; }).join(''); })() + '</div>' +
+        '<div class="rtc">' + stH + '</div><div class="rtc">' + grH + '</div></div>';
     }).join('') + '</div>';
   var h = chips() +
     '<div class="card"><h3>فتح فرصة ثانية جديدة</h3><p style="margin:0 0 10px;color:#6b7a89;font-size:14px">يُفتح الاختبار للطلاب المحددين وحدهم في موعد الفرصة الثانية، وتُعتمد لكل طالب <b>الدرجة الأعلى</b> من محاولتيه. ويأتي كل طالب <b>نموذج جديد</b> يختلف عن نموذجه السابق في ترتيب الأسئلة والخيارات والأرقام.</p>' +
@@ -405,7 +410,7 @@ function vRetake() {
     setTimeout(vRetake, 400);
   }; });
   var rc = root.querySelector('#rtCancel'); if (rc) rc.onclick = function () {
-    var ids = again.filter(function (x) { return x.status !== 'جارٍ'; }).map(function (x) { return x.acc; }), run = again.length - ids.length;
+    var pend = again.filter(function (x) { return x.status !== 'أُرسل'; }), ids = pend.filter(function (x) { return x.status !== 'جارٍ'; }).map(function (x) { return x.acc; }), run = pend.length - ids.length;
     if (!ids.length) { root.querySelector('#rtCMsg').innerHTML = '<span class="er">كلهم يختبرون الآن، فلا يُلغى لأحد منهم</span>'; return; }
     if (!confirm('سيُلغى اختبار الفرصة الثانية لـ ' + ar(ids.length) + ' ' + (ids.length > 2 && ids.length < 11 ? 'طلاب' : 'طالبًا') + '، ويعود كل منهم إلى محاولته السابقة بدرجتها وإجاباتها كما كانت، ويُحذفون من قائمة الفرصة الثانية.' + (run ? '\n(' + ar(run) + ' يختبرون الآن لن يُلغى لهم)' : '') + '\n\nمتابعة؟')) return;
     var btn = this, m = root.querySelector('#rtCMsg'); btn.disabled = true; btn.textContent = 'جارٍ الإلغاء…';
