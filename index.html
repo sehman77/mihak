@@ -284,6 +284,10 @@ window.MIHAK={call:call,ar:ar};
 /* ---------- كبسولة الدعوة ---------- */
 function invHm(d){ var h=d.getHours(),m=d.getMinutes(); return ar((h%12||12)+':'+('0'+m).slice(-2))+' '+(h<12?'ص':'م'); }
 function invHij(d){ try{ return new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura-nu-arab',{weekday:'long',day:'numeric',month:'long',year:'numeric'}).format(d).replace(/\s*هـ\s*$/,'')+'هـ'; }catch(e){ return ''; } }
+function gradeWords(v){ if(v===null||v===undefined||v===''||isNaN(+v)||+v!==Math.round(+v)) return ''; v=+v;
+  var u=['','','','ثلاث','أربع','خمس','ست','سبع','ثماني','تسع','عشر'], t;
+  if(v===0) t='صفر'; else if(v===1) t='درجة واحدة'; else if(v===2) t='درجتان'; else if(v<=10) t=u[v]+' درجات'; else if(v===11) t='إحدى عشرة درجة'; else if(v===12) t='اثنتا عشرة درجة'; else if(v<20) t=u[v-10]+' عشرة درجة'; else if(v===20) t='عشرون درجة'; else return '';
+  return t+' من عشرين درجة'; }
 function invTime(ms){ if(!ms) return '—'; var d=new Date(ms); return invHij(d)+' — الساعة '+invHm(d); }
 function invTimeH(ms){ if(!ms) return '—'; var d=new Date(ms); return invHij(d)+' — الساعة '+invHm(d)+'<small style="display:block;font-weight:400;color:var(--muted);font-size:12.5px;margin-top:2px">'+ar(d.getDate()+' / '+(d.getMonth()+1)+' / '+d.getFullYear())+'م</small>'; }
 function invMin(n){ n=+n||0; var m=n%100; return ar(n)+' '+((m>=3&&m<=10)?'دقائق':'دقيقة'); }
@@ -306,7 +310,7 @@ function showResults(R,el){
   var wrong=(R.mine||[]).filter(function(m){return !m[3];});
   var h='<div class="top"><span class="school">متوسطة بدر الكبرى</span><h2>نتيجتك</h2><p>اختبار الفترة الثانية · الرياضيات · '+esc(R.cls)+'</p></div><div class="body">'+
     '<p class="to">ابني الطالب/ '+esc(R.name)+' وفقك الله</p>'+
-    '<div class="score" style="background:'+band[0]+';border-color:transparent"><b style="color:'+band[1]+'">'+(sc===null||sc===undefined?'—':ar(sc))+'</b><div><strong style="font-family:Graphik Arabic">من ٢٠</strong><small>درجتك في اختبار الفترة الثانية لمادة الرياضيات</small></div></div>'+
+    '<div class="score" style="background:'+band[0]+';border-color:transparent"><b style="color:'+band[1]+'">'+(sc===null||sc===undefined?'—':ar(sc))+'</b><div><strong style="font-family:Graphik Arabic">من ٢٠</strong>'+(gradeWords(sc)?'<em style="display:block;font-style:normal;font-weight:700;color:'+band[1]+';font-size:15px;margin:2px 0">('+gradeWords(sc)+')</em>':'')+'<small>درجتك في اختبار الفترة الثانية لمادة الرياضيات</small></div></div>'+
     '<div class="rows"><div><span>دخلت</span><b>'+(R.start?invTimeH(R.start):'—')+'</b></div><div><span>أرسلت</span><b>'+(R.sent?invTimeH(R.sent):'—')+'</b></div><div><span>المحاولات</span><b>'+ar(R.attempts||1)+'</b></div></div>';
   if((R.mine||[]).length){
     h+='<div class="sec">إتقان الوحدات</div><p style="margin:0;color:var(--muted);font-size:13px">نسبتك، ثم نسبة فصلك، ثم نسبة جميع الطلاب</p>'+
@@ -364,7 +368,7 @@ function invRender(r, who){
     '<div class="body">'+
     (isB?'<p class="to">المكرم/ '+esc(g)+' حفظه الله<br>وابنكم الطالب/ '+esc(r.name)+' وفقه الله</p>':isG?'<p class="to">المكرم/ '+esc(g)+' حفظه الله</p>':'<p class="to">ابني الطالب/ '+esc(r.name)+' وفقك الله</p>')+
     '<p class="greet">السلام عليكم ورحمة الله وبركاته، أسعد الله أوقاتكم بكل خير</p>'+
-    '<div class="score"><b>'+pv+'</b><div><strong style="font-family:Graphik Arabic">من ٢٠</strong><small>'+(isG?'درجة ابنكم':'درجتك')+' في اختبار الفترة الثانية لمادة الرياضيات</small></div></div>'+
+    '<div class="score"><b>'+pv+'</b><div><strong style="font-family:Graphik Arabic">من ٢٠</strong>'+(r.prev&&gradeWords(r.prev.s20)?'<em style="display:block;font-style:normal;font-weight:700;color:var(--warn);font-size:15px;margin:2px 0">('+gradeWords(r.prev.s20)+')</em>':'')+'<small>'+(isG?'درجة ابنكم':'درجتك')+' في اختبار الفترة الثانية لمادة الرياضيات</small></div></div>'+
     '<div class="good">'+(isG?'وحرصًا على مصلحته أُتيحت له بإذن الله <b>فرصة ثانية</b> بنموذج جديد، وتُعتمد له <b>الدرجة الأعلى</b> من المحاولتين، فلا يخسر شيئًا.':'أُتيحت لك بإذن الله <b>فرصة ثانية</b> بنموذج جديد، وتُعتمد لك <b>الدرجة الأعلى</b> من المحاولتين، فلا تخسر شيئًا.')+'</div>'+
     '<div class="rows"><div><span>يُفتح</span><b>'+invTimeH(r.from)+'</b></div><div><span>يُغلق</span><b>'+invTimeH(r.to)+'</b></div><div><span>المدة</span><b>'+invMin(r.durationMin)+' من لحظة البدء</b></div>'+
     '<div><span>الدخول</span><b>'+(isG?'حسابه':'حسابك')+' في منصة مدرستي <span dir="ltr" style="color:var(--brand);min-width:0">'+esc(r.acc)+'</span>، والرمز آخر ٤ أرقام من جوال ولي '+(isG?'الأمر':'أمرك')+' المسجل في منصة مدرستي</b></div></div>'+
@@ -391,7 +395,7 @@ setTimeout(function(){ try{ var q=new URLSearchParams(location.search), k=q.get(
 
 $('tBtn').onclick=function(){
   if(window.MIHAK_T) return window.MIHAK_T.open();
-  var sc=document.createElement('script');sc.src='teacher.js?v=43';sc.onload=function(){window.MIHAK_T.open();};document.head.appendChild(sc);
+  var sc=document.createElement('script');sc.src='teacher.js?v=44';sc.onload=function(){window.MIHAK_T.open();};document.head.appendChild(sc);
 };
 var S={token:null,name:'',cls:'',acc:'',total:0,items:[],answers:[],pending:{},cur:0,deadline:0,skew:0,exits:0,maxExits:3,done:false,loadingFrom:{}};
 try{ var saved=JSON.parse(sessionStorage.getItem('mihak')||'null'); if(saved&&saved.token){ S.token=saved.token;S.name=saved.name;S.cls=saved.cls;S.acc=saved.acc;S.exam=saved.exam;S.guest=saved.guest;S.pin=saved.pin; } }catch(e){}
