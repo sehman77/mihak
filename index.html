@@ -366,7 +366,7 @@ function invRender(r, who){
   var S2=invState(r), isB=who==='b', isG=who==='g'||isB, abs=pv==='—';
   box.innerHTML='<div class="top"><span class="school">متوسطة بدر الكبرى</span><h2>'+(abs?'موعد جديد لأداء الاختبار':'فرصة ثانية — اختبار تحسين')+'</h2><p>اختبار الفترة الثانية · الرياضيات · '+esc(r.cls)+'</p><span class="urgent">عاجل</span></div>'+
     '<div class="body">'+
-    (isB?'<p class="to">المكرم/ '+esc(g)+' حفظه الله<br>وابنكم الطالب/ '+esc(r.name)+' وفقه الله</p>':isG?'<p class="to">المكرم/ '+esc(g)+' حفظه الله<br><span style="font-size:.92em">ولي أمر الطالب/ '+esc(r.name)+(r.cls?' ('+esc(r.cls)+')':'')+'</span></p>':'<p class="to">ابني الطالب/ '+esc(r.name)+' وفقك الله</p>')+
+    (isB?'<p class="to">ولي أمر الطالب رعاكم الله<br>وابنكم الطالب/ '+esc(r.name)+(r.cls?' ('+esc(r.cls)+')':'')+' وفقه الله</p>':isG?'<p class="to">ولي أمر الطالب رعاكم الله<br><span style="font-size:.92em">الطالب/ '+esc(r.name)+(r.cls?' ('+esc(r.cls)+')':'')+'</span></p>':'<p class="to">ابني الطالب/ '+esc(r.name)+' وفقك الله</p>')+
     '<p class="greet">السلام عليكم ورحمة الله وبركاته، أسعد الله أوقاتكم بكل خير</p>'+
     (abs?'':'<div class="score"><b>'+pv+'</b><div><strong style="font-family:Graphik Arabic">من ٢٠</strong>'+(r.prev&&gradeWords(r.prev.s20)?'<em style="display:block;font-style:normal;font-weight:700;color:var(--warn);font-size:15px;margin:2px 0">('+gradeWords(r.prev.s20)+')</em>':'')+'<small>'+(isG?'درجة ابنكم':'درجتك')+' في اختبار الفترة الثانية لمادة الرياضيات</small></div></div>')+
     '<div class="good">'+(abs?(isG?'لم يؤدِّ ابنكم اختبار الفترة الثانية لمادة الرياضيات في موعده، وحرصًا على مصلحته أُتيح له بإذن الله <b>موعد جديد</b> لأدائه بنموذج خاص به.':'لم تؤدِّ اختبار الفترة الثانية لمادة الرياضيات في موعده، وأُتيح لك بإذن الله <b>موعد جديد</b> لأدائه بنموذج خاص بك.'):isG?'وحرصًا على مصلحته أُتيحت له بإذن الله <b>فرصة ثانية</b> بنموذج جديد، وتُعتمد له <b>الدرجة الأعلى</b> من المحاولتين، فلا يخسر شيئًا.':'أُتيحت لك بإذن الله <b>فرصة ثانية</b> بنموذج جديد، وتُعتمد لك <b>الدرجة الأعلى</b> من المحاولتين، فلا تخسر شيئًا.')+'</div>'+
@@ -395,7 +395,7 @@ setTimeout(function(){ try{ var q=new URLSearchParams(location.search), k=q.get(
 
 $('tBtn').onclick=function(){
   if(window.MIHAK_T) return window.MIHAK_T.open();
-  var sc=document.createElement('script');sc.src='teacher.js?v=51';sc.onload=function(){window.MIHAK_T.open();};document.head.appendChild(sc);
+  var sc=document.createElement('script');sc.src='teacher.js?v=52';sc.onload=function(){window.MIHAK_T.open();};document.head.appendChild(sc);
 };
 var S={token:null,name:'',cls:'',acc:'',total:0,items:[],answers:[],pending:{},cur:0,deadline:0,skew:0,exits:0,maxExits:3,done:false,loadingFrom:{}};
 try{ var saved=JSON.parse(sessionStorage.getItem('mihak')||'null'); if(saved&&saved.token){ S.token=saved.token;S.name=saved.name;S.cls=saved.cls;S.acc=saved.acc;S.exam=saved.exam;S.guest=saved.guest;S.pin=saved.pin; } }catch(e){}
