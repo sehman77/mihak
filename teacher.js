@@ -350,14 +350,15 @@ function retakePDF(arr) {
     '<table><thead><tr><th style="width:26px">م</th><th>اسم الطالب</th><th style="width:58px">الفصل</th><th style="width:52px">السابقة من ٢٠</th><th>ولي الأمر</th><th style="width:92px">جوال ولي الأمر</th><th style="width:92px">جوال الطالب</th><th style="width:52px">تم التواصل</th></tr></thead><tbody>' +
     arr.map(function (s, i) {
       var pv = s.prev && s.prev.s20 !== undefined && s.prev.s20 !== null ? ar(s.prev.s20) : '—';
-      return '<tr><td>' + ar(i + 1) + '</td><td class="nm">' + esc(s.name) + '</td><td>' + esc(s.cls.replace('الثاني ', '')) + '</td><td><b style="color:#b03a2e">' + pv + '</b></td><td class="nm" style="font-size:11px">' + esc((s.guardian || '').replace(/\s*-\s*$/, '')) + '</td>' +
+      return '<tr><td>' + ar(i + 1) + '</td><td class="nm">' + esc(s.name) + '</td><td>' + esc(s.cls.replace('الثاني ', '')) + '</td><td><b style="color:#b03a2e">' + (pv === '—' ? 'لم يختبر' : pv) + '</b></td><td class="nm" style="font-size:11px">' + esc((s.guardian || '').replace(/\s*-\s*$/, '')) + '</td>' +
         (contactsOf(s).some(function (c) { return c.shared; }) ? '<td colspan="2" data-keep><span dir="ltr">' + esc(localNum(s.gphone)) + '</span></td>' : '<td data-keep dir="ltr">' + esc(localNum(s.gphone)) + '</td><td data-keep dir="ltr">' + esc(localNum(s.phone)) + '</td>') + '<td>' + (waSent(s.acc, 'g') || waSent(s.acc, 's') || waSent(s.acc, 'b') ? '✓' : '☐') + '</td></tr>';
     }).join('') + '</tbody></table>' + footer();
   return makePDF(h, 'طلاب الفرصة الثانية - ' + fileTag() + '.pdf');
 }
 function vRetake() {
   if (T.rtMax === undefined) T.rtMax = 15;
-  var sent = list().filter(function (s) { return s.status === 'أُرسل' && s.s20 !== null; }).sort(function (a, b) { return a.s20 - b.s20 || a.name.localeCompare(b.name, 'ar'); });
+  var isAbs = function (s) { return s.status === 'لم يبدأ' && !(s.retake > 0) && !s.start && (s.s20 === null || s.s20 === undefined); };
+  var sent = list().filter(function (s) { return (s.status === 'أُرسل' && s.s20 !== null) || isAbs(s); }).sort(function (a, b) { var x = isAbs(a) ? -1 : a.s20, y = isAbs(b) ? -1 : b.s20; return x - y || a.name.localeCompare(b.name, 'ar'); });
   if (!T.rtSel || T.rtKey !== T.rtMax + '|' + T.cls) { T.rtSel = {}; T.rtKey = T.rtMax + '|' + T.cls; sent.forEach(function (s) { if (s.s20 < T.rtMax) T.rtSel[s.acc] = 1; }); }
   var n = sent.filter(function (s) { return T.rtSel[s.acc]; }).length;
   if (false) { var d = new Date(); d.setSeconds(0, 0); d.setMinutes(Math.ceil(d.getMinutes() / 5) * 5); T.rtFrom = d.getTime(); T.rtTo = T.rtFrom + 3 * 3600000; }
@@ -371,7 +372,7 @@ function vRetake() {
     '<p style="margin:6px 0 8px;font-size:12.5px;color:#6b7a89">اضغط «ولي الأمر» أو «الطالب» لفتح واتساب برسالة قصيرة فيها رابط كبسولة خاصة به: رسالتك كاملة باسمه ودرجته وموعده، وزر الدخول للاختبار. تظهر علامة ✓ على ما أرسلته.</p>' +
     '<div class="rtrow rth"><div class="rtn">الطالب</div><div class="rtw">الإرسال</div><div class="rtc">الحالة</div><div class="rtc">الدرجة</div></div>' +
     again.map(function (s) {
-      var pv = s.prev && s.prev.s20 !== undefined && s.prev.s20 !== null ? ar(s.prev.s20) + ' من ٢٠' : '—';
+      var pv = s.prev && s.prev.s20 !== undefined && s.prev.s20 !== null ? ar(s.prev.s20) + ' من ٢٠' : 'لم يختبر';
       var sg = waSent(s.acc, 'g'), ss = waSent(s.acc, 's'), sb = waSent(s.acc, 'b');
       var stH = s.status === 'أُرسل' ? '<b style="color:#1e8449">اختبر</b>' : s.status === 'جارٍ' ? '<b style="color:#8a5a00">يختبر الآن</b>' : '<b style="color:#b03a2e">لم يختبر</b>';
       var grH = s.status === 'أُرسل' && s.s20 !== null && s.s20 !== undefined ? '<b style="color:#0f5a55">' + ar(s.s20) + ' من ٢٠</b>' : '<span style="color:#9aa7b3">—</span>';
@@ -388,7 +389,7 @@ function vRetake() {
       return '<div style="margin-top:12px;padding:10px 12px;border-radius:12px;background:' + (ok ? '#eef6f5;color:#0f5a55' : '#fbeceb;color:#b03a2e') + ';font-size:14px;font-weight:600">' + (ok ? 'موعد الفرصة الثانية: من ' + esc(niceTime(w.from)) + ' إلى ' + esc(niceTime(w.to)) : 'لم يُحدَّد موعد صالح للفرصة الثانية بعد') + ' <button class="b l" id="rtToSched" style="padding:4px 12px;margin-inline-start:6px;font-size:13px">' + (ok ? 'تعديل الموعد' : 'حدّد الموعد') + '</button><div style="font-weight:400;font-size:12.5px;margin-top:4px">يُضبط الموعد من تبويب «جدولة الاختبار» فقط، ويسري على كل من في الفرصة الثانية.</div></div>'; })() +
     '<!--AGAIN-->' +
     '<div class="card"><div class="row" style="justify-content:space-between;align-items:center"><h3 style="margin:0">الطلاب (' + ar(sent.length) + ')</h3><span><button class="b l" id="rtAll" style="padding:6px 12px">تحديد الكل</button> <button class="b l" id="rtNone" style="padding:6px 12px">إلغاء الكل</button></span></div>' +
-    (sent.length ? sent.map(function (s) { var b = bandOf(+s.s20); return '<label class="rt"><input type="checkbox" data-a="' + s.acc + '"' + (T.rtSel[s.acc] ? ' checked' : '') + '><span>' + esc(s.name) + ' <small>' + esc(s.cls) + (s.retake ? ' · سبق إعادة فتحه' : '') + '</small></span><span class="s" style="background:' + b.c + ';min-width:74px;text-align:center">' + ar(s.s20) + ' من ٢٠</span></label>'; }).join('') : '<p style="color:#6b7a89">لا يوجد طلاب أرسلوا في هذا الاختيار.</p>') +
+    (sent.length ? sent.map(function (s) { var b = isAbs(s) ? { c: '#8a96a3' } : bandOf(+s.s20); return '<label class="rt"><input type="checkbox" data-a="' + s.acc + '"' + (T.rtSel[s.acc] ? ' checked' : '') + '><span>' + esc(s.name) + ' <small>' + esc(s.cls) + (s.retake ? ' · سبق إعادة فتحه' : '') + '</small></span><span class="s" style="background:' + b.c + ';min-width:74px;text-align:center">' + (isAbs(s) ? 'لم يختبر' : ar(s.s20) + ' من ٢٠') + '</span></label>'; }).join('') : '<p style="color:#6b7a89">لا يوجد طلاب في هذا الاختيار.</p>') +
     '<div class="rtbar"><button class="b" id="rtGo" style="width:100%"' + (n ? '' : ' disabled') + '>افتح الفرصة الثانية لـ ' + ar(n) + ' ' + (n > 2 && n < 11 ? 'طلاب' : 'طالبًا') + '</button><div class="msg" id="rtMsg"></div></div></div>';
   h = h.replace('<!--AGAIN-->', againH);
   if (!T.rtAdd) h = chips() + againH + '<div class="card" style="text-align:center"><button class="b" id="rtAdd" style="padding:10px 22px">＋ إضافة طلاب للفرصة الثانية</button><div style="font-size:12.5px;color:#6b7a89;margin-top:6px">تفتح قائمة الطلاب لتختار منها من تُفتح له الفرصة الثانية</div></div>';
