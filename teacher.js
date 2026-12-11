@@ -403,8 +403,8 @@ function vRetake() {
     var now = Date.now(), dur = +T.data.settings.durationMin || 0, left = st.ownTo ? Math.floor((st.ownTo - now) / 60000) : 9999;
     if (st.ownTo && left < dur && !confirm('تنبيه: الباقي على إغلاق الفرصة الثانية ' + minAr(Math.max(0, left)) + ' فقط، وهو أقل من مدة الاختبار (' + minAr(dur) + ')، فسيُقطع وقت ' + st.name + ' عند الإغلاق.\n\nهل تريد الإرسال مع ذلك؟')) return;
     try { if (window.Notification && Notification.permission === 'default') Notification.requestPermission(); } catch (e) {}
-    var url = shortLink(st, who, tok, Math.max(now, st.ownFrom || 0));
-    api({ action: 'tinvsent', acc: st.acc }).then(function (r) { if (r && r.ok && r.from) st.ownFrom = r.from; }).catch(function () {});
+    var url = shortLink(st, who, tok, st.ownFrom || now);
+    api({ action: 'tinvsent', acc: st.acc }).catch(function () {});
     window.open('https://wa.me/' + num + '?text=' + encodeURIComponent('السلام عليكم ورحمة الله وبركاته\nأسعد الله أوقاتكم بكل خير\nعاجل من متوسطة بدر الكبرى\n\n' + url), '_blank');
     try { localStorage.setItem('mihak_wa_' + st.acc + '_' + who, String(Date.now())); } catch (e) {}
     setTimeout(vRetake, 400);
@@ -661,8 +661,9 @@ function studentDrawer(acc) {
     '<p style="margin:4px 0;font-size:14px;color:#6b7a89">البدء: ' + fmt(s.start) + ' — الإرسال: ' + fmt(s.sent) + ' — مرات الخروج: ' + ar(s.exits) + '</p>' +
     (us ? '<div class="card" style="margin-top:10px"><h3>إتقان الوحدات</h3><div class="bars">' + us.map(function (u) { return '<div class="bar"><span>' + esc(u.unit) + '</span><i><s style="width:' + u.pct + '%;background:' + (u.pct >= 50 ? BRAND : RED) + '"></s></i><b>' + ar(u.pct) + '٪</b></div>'; }).join('') + '</div><button class="b g" id="dRep" style="margin-top:12px;width:100%">تقرير الطالب PDF</button><button class="b" id="dCap" style="margin-top:8px;width:100%">معاينة كبسولة نتيجته</button></div>' : '') +
     '<div class="card"><h3>تمديد الوقت</h3><div class="row"><button class="b l" data-m="5">٥ دقائق</button><button class="b l" data-m="10">١٠ دقائق</button><button class="b l" data-m="15">١٥ دقيقة</button><button class="b l" data-m="30">٣٠ دقيقة</button></div><p style="font-size:13px;color:#6b7a89;margin:6px 0 0">الإضافي الحالي: ' + ar(s.extra) + ' دقيقة</p></div>' +
+    (s.retake > 0 ? '<div class="card"><h3>موعد الفرصة الثانية</h3><p style="margin:0 0 8px;font-size:14px;line-height:1.9">من: <b>' + esc(niceTime(s.ownFrom)) + '</b><br>إلى: <b>' + esc(niceTime(s.ownTo)) + '</b></p><p style="margin:0 0 8px;font-size:12.5px;color:#6b7a89">يُضبط موعد الفرصة الثانية من «جدولة الاختبار» فقط، ويسري على جميع طلابها.</p><button class="b l" id="dToSched">تعديل من الجدولة</button></div>' : '' +
     '<div class="card"><h3>فتح خاص (لغائب أو معذور)</h3><label>من</label><input type="datetime-local" id="dFrom" value="' + toLocal(s.ownFrom) + '"><label>إلى</label><input type="datetime-local" id="dTo" value="' + toLocal(s.ownTo) + '">' +
-    '<div class="row" style="margin-top:10px"><button class="b" id="dWin">حفظ الفتح الخاص</button><button class="b l" id="dWinClr">إلغاؤه</button></div></div>' +
+    '<div class="row" style="margin-top:10px"><button class="b" id="dWin">حفظ الفتح الخاص</button><button class="b l" id="dWinClr">إلغاؤه</button></div></div>') +
     '<div class="card"><h3>إعادة الاختبار</h3><div class="row"><button class="b r" id="dReopen">إعادة فتح من البداية</button>' + (s.status !== 'لم يبدأ' ? '<button class="b l" id="dResume">استئناف بإجاباته السابقة</button>' : '') + '</div>' +
     '<p style="font-size:13px;color:#6b7a89;margin:6px 0 0">«إعادة الفتح» تمسح إجاباته ودرجته ويبدأ من جديد. «الاستئناف» يعيده إلى الاختبار بإجاباته، مفيد إذا أُرسل اختباره آليًا بالخطأ.</p></div>' +
     '<div class="card"><h3>رمز الدخول</h3><div class="row"><input id="dPin" inputmode="numeric" maxlength="4" value="' + esc(s.pin) + '" style="max-width:120px;direction:ltr"><button class="b" id="dPinSave">حفظ الرمز</button></div></div>' +
@@ -677,8 +678,9 @@ function studentDrawer(acc) {
   d.onclick = function (e) { if (e.target === d) d.remove(); };
   d.querySelector('#dX').onclick = function () { d.remove(); };
   [].forEach.call(d.querySelectorAll('[data-m]'), function (b) { b.onclick = function () { act({ op: 'extend', minutes: +b.getAttribute('data-m') }, 'تم التمديد'); }; });
-  d.querySelector('#dWin').onclick = function () { var f = fromLocal(d.querySelector('#dFrom').value), t = fromLocal(d.querySelector('#dTo').value); if (!f || !t || t <= f) return msg('حدّد وقتًا صحيحًا للبداية والنهاية'); act({ op: 'window', from: f, to: t }, 'حُفظ الفتح الخاص'); };
-  d.querySelector('#dWinClr').onclick = function () { act({ op: 'window', from: 0, to: 0 }, 'أُلغي الفتح الخاص'); };
+  var ds = d.querySelector('#dToSched'); if (ds) ds.onclick = function () { d.remove(); T.tab = 'sched'; T.schedKind = 'rt'; render(); };
+  if (d.querySelector('#dWin')) d.querySelector('#dWin').onclick = function () { var f = fromLocal(d.querySelector('#dFrom').value), t = fromLocal(d.querySelector('#dTo').value); if (!f || !t || t <= f) return msg('حدّد وقتًا صحيحًا للبداية والنهاية'); act({ op: 'window', from: f, to: t }, 'حُفظ الفتح الخاص'); };
+  if (d.querySelector('#dWinClr')) d.querySelector('#dWinClr').onclick = function () { act({ op: 'window', from: 0, to: 0 }, 'أُلغي الفتح الخاص'); };
   d.querySelector('#dReopen').onclick = function () { act({ op: 'reopen' }, 'أُعيد فتح الاختبار', 'سيُمسح ما أجاب به الطالب ودرجته، ويبدأ الاختبار من جديد. متابعة؟'); };
   if (d.querySelector('#dResume')) d.querySelector('#dResume').onclick = function () { act({ op: 'resume' }, 'أُعيد الطالب إلى اختباره', 'سيعود الطالب إلى اختباره بإجاباته السابقة، وتُلغى درجته الحالية حتى يرسل من جديد. متابعة؟'); };
   d.querySelector('#dPinSave').onclick = function () { var p = d.querySelector('#dPin').value.replace(/\D/g, ''); if (p.length !== 4) return msg('الرمز أربعة أرقام'); act({ op: 'pin', pin: p }, 'حُفظ الرمز الجديد'); };
