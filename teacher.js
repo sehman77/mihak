@@ -89,6 +89,7 @@ css.textContent = [
 '#tBellP{position:fixed;top:52px;left:12px;z-index:96;width:min(380px,calc(100vw - 24px));max-height:72vh;display:flex;flex-direction:column;background:#fff;border:1px solid #dfe6ec;border-top:4px solid #e3a23b;border-radius:14px;box-shadow:0 18px 40px rgba(10,40,40,.25);overflow:hidden}',
 '#tBellP .bh{display:flex;justify-content:space-between;align-items:baseline;padding:10px 14px;border-bottom:1px solid #eef1f4}#tBellP .bh small{color:#6b7a89;font-size:12px}',
 '#tBellP .bl{overflow:auto;padding:6px 8px 10px}#tBellP .bi{border-inline-start:4px solid;border-radius:8px;padding:6px 10px;margin:4px 0;background:#fbfcfc;font-size:14px;line-height:1.6;display:flex;flex-direction:column}#tBellP .bi.new{background:#fff8ea}#tBellP .bi small{color:#6b7a89;font-size:11.5px}#tBellP .be{padding:14px;color:#6b7a89;font-size:14px;margin:0}',
+'#tp .wag{display:flex;flex-direction:column;align-items:flex-start;gap:2px}#tp .waf{display:flex;gap:8px;font-size:11.5px;color:#6b7a89}#tp .waf label{display:inline-flex;align-items:center;gap:3px;margin:0;font-size:11.5px;color:#6b7a89;cursor:pointer}#tp .waf input{width:13px;height:13px;margin:0;padding:0}',
 '.pdfwrap{position:absolute;left:0;top:0;width:0;height:0;overflow:hidden}',
 '.html2pdf__overlay{direction:ltr!important;display:block!important}',
 '.html2pdf__container{position:absolute!important;left:0!important;right:auto!important;top:0!important;margin:0!important;transform:none!important}',
@@ -363,6 +364,21 @@ function contactsOf(s) {
   else { if (g) out.push({ who: 'g', label: 'ولي الأمر' }); if (t) out.push({ who: 's', label: 'الطالب' }); }
   return out;
 }
+function flagOf(s, who) { var f = s.flags || {}; return who === 'b' ? (f.g || f.s || '') : (f[who] || ''); }
+function flaggedList() {
+  var out = []; (T.data.students || []).forEach(function (s) { var f = s.flags || {}, shared = waNum(s.phone) && waNum(s.phone) === waNum(s.gphone);
+    if (shared && (f.g || f.s)) out.push({ s: s, who: 'b', kind: f.g || f.s, num: s.gphone });
+    else { if (f.g) out.push({ s: s, who: 'g', kind: f.g, num: s.gphone }); if (f.s) out.push({ s: s, who: 's', kind: f.s, num: s.phone }); } });
+  return out;
+}
+function adminMsg() {
+  var L = flaggedList(), line = function (x, i) { return ar(i + 1) + '. الطالب/ ' + x.s.name + ' (' + x.s.cls + ') — ' + (x.who === 'g' ? 'جوال ولي الأمر' : x.who === 's' ? 'جوال الطالب' : 'جوال ولي الأمر والطالب') + ': ' + localNum(x.num); };
+  var a = L.filter(function (x) { return x.kind === 'nowa'; }), b = L.filter(function (x) { return x.kind === 'wrong'; });
+  return 'السلام عليكم ورحمة الله وبركاته\nإدارة متوسطة بدر الكبرى الموقرة\n\nنفيدكم بأن الأرقام التالية المسجلة في منصة مدرستي تعذّر التواصل معها بشأن اختبار الفترة الثانية لمادة الرياضيات:' +
+    (a.length ? '\n\nأولًا: أرقام ليس عليها واتساب:\n' + a.map(line).join('\n') : '') +
+    (b.length ? '\n\n' + (a.length ? 'ثانيًا' : 'أولًا') + ': أرقام خطأ أو انتقلت لغير صاحبها:\n' + b.map(line).join('\n') : '') +
+    '\n\nنأمل التكرم بالتواصل مع أولياء الأمور لتحديث الأرقام في منصة مدرستي، شاكرين لكم تعاونكم.\n\nمعلم المادة/ محمد آل سحمان\nمتوسطة بدر الكبرى';
+}
 function waSent(acc, who) { try { return !!localStorage.getItem('mihak_wa_' + acc + '_' + who); } catch (e) { return false; } }
 function localNum(p) { var n = waNum(p); return n && n.indexOf('966') === 0 ? '0' + n.slice(3) : (n || '—'); }
 function niceTime(ms) {
@@ -407,7 +423,7 @@ function vRetake() {
   if (false) { var d = new Date(); d.setSeconds(0, 0); d.setMinutes(Math.ceil(d.getMinutes() / 5) * 5); T.rtFrom = d.getTime(); T.rtTo = T.rtFrom + 3 * 3600000; }
   var againH = '';
   var again = list().filter(function (s) { return s.retake > 0 && s.ownTo; });
-  if (again.length) againH = '<div class="card"><div class="row" style="justify-content:space-between;align-items:center;gap:8px"><h3 style="color:#0f5c5a;margin:0">✓ في فرصتهم الثانية الآن (' + ar(again.length) + ')</h3><div class="row" style="gap:8px"><button class="b r" id="rtPdf" style="padding:7px 14px">كشف التواصل — PDF</button><button class="b l" id="rtCancel" style="padding:7px 14px">إلغاء الفرصة الثانية لهم</button></div></div><div class="msg" id="rtCMsg"></div>' +
+  if (again.length) againH = '<div class="card"><div class="row" style="justify-content:space-between;align-items:center;gap:8px"><h3 style="color:#0f5c5a;margin:0">✓ في فرصتهم الثانية الآن (' + ar(again.length) + ')</h3><div class="row" style="gap:8px">' + (function () { var n = flaggedList().length; return n ? '<button class="b g" id="rtAdm" style="padding:7px 14px">إبلاغ الإدارة بالأرقام (' + ar(n) + ')</button>' : ''; })() + '<button class="b r" id="rtPdf" style="padding:7px 14px">كشف التواصل — PDF</button><button class="b l" id="rtCancel" style="padding:7px 14px">إلغاء الفرصة الثانية لهم</button></div></div><div class="msg" id="rtCMsg"></div>' +
     (function () { var to = again[0] && again[0].ownTo, left = to ? Math.floor((to - Date.now()) / 60000) : 9999, dur = +T.data.settings.durationMin || 0;
       var info = to ? '<div style="margin:8px 0;padding:9px 12px;border-radius:12px;background:#eef6f5;color:#0f5a55;font-size:13.5px;font-weight:600">موعدهم الحالي: يُغلق ' + esc(niceTime(to)) + ' — الباقي ' + (left >= 60 ? ar(Math.floor(left / 60)) + ' س ' + ar(left % 60) + ' د' : minAr(Math.max(0, left))) + '، ومدة الاختبار ' + minAr(dur) + '</div>' : '';
       return info + (to && left < dur ? '<div style="margin:8px 0;padding:10px 12px;border-radius:12px;background:#fbeceb;color:#b03a2e;font-size:13.5px;font-weight:600">تنبيه: الباقي على إغلاق الفرصة الثانية ' + minAr(Math.max(0, left)) + '، وهو أقل من مدة الاختبار (' + minAr(dur) + '). من يبدأ الآن سيُقطع وقته عند الإغلاق؛ مدّد الموعد بإعادة فتح الفرصة بوقت أطول.</div>' : ''); })() +
@@ -422,7 +438,9 @@ function vRetake() {
       return '<div class="rtrow"><div class="rtn"><b style="font-size:14.5px">' + esc(s.name) + '</b><div style="font-size:12.5px;color:#6b7a89">' + esc(s.cls) + ' · السابقة: <b style="color:#b03a2e">' + pv + '</b>' + (function () { var o = s.opened || {}, k = Object.keys(o); return k.length ? ' · <span style="color:#2471a3">فُتحت الكبسولة: ' + k.map(function (w) { return WHO_AR[w] + ' ' + hm(o[w]); }).join('، ') + '</span>' : ' · <span style="color:#9aa7b3">لم تُفتح الكبسولة بعد</span>'; })() + '</div></div>' +
         '<div class="rtw">' + (function () { var cs = contactsOf(s); if (!cs.length) return '<span style="font-size:12.5px;color:#b03a2e">لا يوجد رقم جوال</span>';
           return cs.map(function (c) { var done = c.who === 'b' ? (sb || sg) : c.who === 'g' ? sg : ss, main = c.who !== 's';
-            return '<button class="b wa" data-wa="' + c.who + '" data-a="' + s.acc + '" style="padding:6px 10px;background:' + (done ? '#e8f6ee;color:#1e8449' : main ? '#25a35a;color:#fff' : '#fff;color:#1e8449;border:1px solid #25a35a') + '"' + (c.shared ? ' title="جوال الطالب هو جوال ولي الأمر نفسه، فتكفي رسالة واحدة"' : '') + '>' + (done ? '✓ ' : '') + c.label + '</button>'; }).join(''); })() + '</div>' +
+            var fl = flagOf(s, c.who), bg = fl ? '#f1f3f5;color:#9aa7b3;border:1px dashed #c3ccd5;text-decoration:line-through' : done ? '#e8f6ee;color:#1e8449' : main ? '#25a35a;color:#fff' : '#fff;color:#1e8449;border:1px solid #25a35a';
+            return '<div class="wag"><button class="b wa" data-wa="' + c.who + '" data-a="' + s.acc + '"' + (fl ? ' data-fl="1"' : '') + ' style="padding:6px 10px;background:' + bg + '"' + (c.shared ? ' title="جوال الطالب هو جوال ولي الأمر نفسه، فتكفي رسالة واحدة"' : '') + '>' + (done && !fl ? '✓ ' : '') + c.label + '</button>' +
+              '<div class="waf"><label><input type="checkbox" data-flk="nowa" data-w="' + c.who + '" data-a="' + s.acc + '"' + (fl === 'nowa' ? ' checked' : '') + '>لا واتساب</label><label><input type="checkbox" data-flk="wrong" data-w="' + c.who + '" data-a="' + s.acc + '"' + (fl === 'wrong' ? ' checked' : '') + '>رقم خطأ</label></div></div>'; }).join(''); })() + '</div>' +
         '<div class="rtc">' + stH + '</div><div class="rtc">' + grH + '</div></div>';
     }).join('') + '</div>';
   var h = chips() +
@@ -440,7 +458,15 @@ function vRetake() {
   frame(h); bindChips();
   var need = again.filter(function (x) { return !(T.inv && T.inv[x.acc]); }).map(function (x) { return x.acc; });
   if (need.length && !T.invLoading) { T.invLoading = true; api({ action: 'tinvlinks', accounts: need }).then(function (r) { T.invLoading = false; if (r.ok) { T.inv = T.inv || {}; for (var k in r.links) T.inv[k] = r.links[k]; if (T.tab === 'retake') vRetake(); } }, function () { T.invLoading = false; }); }
+  [].forEach.call(root.querySelectorAll('input[data-flk]'), function (c) { c.onchange = function () {
+    var acc = c.getAttribute('data-a'), who = c.getAttribute('data-w'), kind = c.checked ? c.getAttribute('data-flk') : '', st = T.data.students.filter(function (x) { return x.acc === acc; })[0];
+    [].forEach.call(root.querySelectorAll('input[data-flk][data-a="' + acc + '"][data-w="' + who + '"]'), function (o) { if (o !== c) o.checked = false; o.disabled = true; });
+    api({ action: 'tflag', acc: acc, who: who, kind: kind }).then(function (r) { if (!r.ok) throw new Error(r.err); st.flags = r.flags; pushAlert((kind ? '✓ سُجّل ' + (kind === 'nowa' ? '«لا واتساب»' : '«رقم خطأ»') : '✓ أُلغي التسجيل') + ' — ' + (who === 'g' ? 'ولي أمر ' : who === 's' ? '' : 'رقم ') + st.name, '#8a5a00'); vRetake(); })
+      .catch(function (e) { alert((e && e.message) || 'تعذّر الحفظ'); vRetake(); });
+  }; });
+  var adm = root.querySelector('#rtAdm'); if (adm) adm.onclick = function () { window.open('https://wa.me/966509504416?text=' + encodeURIComponent(adminMsg()), '_blank'); };
   [].forEach.call(root.querySelectorAll('button.wa'), function (b) { if (!(T.inv && T.inv[b.getAttribute('data-a')])) { b.disabled = true; b.style.opacity = .5; } b.onclick = function () {
+    if (b.getAttribute('data-fl') && !confirm('هذا الرقم مسجّل أنه لا يعمل. هل تريد الإرسال إليه رغم ذلك؟')) return;
     var st = T.data.students.filter(function (x) { return x.acc === b.getAttribute('data-a'); })[0], who = b.getAttribute('data-wa');
     var num = waNum(who === 's' ? st.phone : st.gphone); if (!num) return;
     var tok = T.inv && T.inv[st.acc]; if (!tok) return;
