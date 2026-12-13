@@ -22,38 +22,38 @@ var TEACHER = 'محمد آل سحمان';
 /* ---------- الأنماط ---------- */
 var css = document.createElement('style');
 css.textContent = [
-'#tp{position:fixed;inset:0;z-index:90;background:#f6f4ef;overflow:auto;-webkit-user-select:none;user-select:none}',
-'#tp .tb{position:sticky;top:0;z-index:5;background:#0f5c5a;color:#fff;padding:8px 12px;display:flex;align-items:center;gap:6px;flex-wrap:nowrap}',
-'#tp .tb h2{margin:0;font-size:18px;white-space:nowrap}#tp .tb h2 span{color:#e3a23b}',
+'#tp{position:fixed;inset:0;z-index:90;background:#f4f7f6;overflow:auto;-webkit-user-select:none;user-select:none;color:#16243a}',
+'#tp .tb{position:sticky;top:0;z-index:5;background:#0f5c5a;color:#fff;padding:6px 12px;display:flex;align-items:center;gap:6px;flex-wrap:nowrap;box-shadow:0 3px 0 #e3a23b;background-image:linear-gradient(rgba(255,255,255,.06) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.06) 1px,transparent 1px);background-size:22px 22px}',
+'#tp .tb h2{margin:0;font-size:16px;font-weight:500;white-space:nowrap;display:flex;align-items:baseline;gap:8px;opacity:.97}#tp .tb h2 i{font-style:normal;font-family:"Aref Ruqaa",serif;font-weight:700;font-size:30px;line-height:1.2}#tp .tb h2 span{color:#e3a23b}',
 '#tp .tb .sp{flex:1}#tp .x{background:rgba(255,255,255,.14);border:0;color:#fff;border-radius:10px;padding:5px 10px;font-size:13px;white-space:nowrap}',
-'#tp .tabs{display:flex;flex-wrap:wrap;gap:6px;padding:8px 10px;background:#fff;border-bottom:1px solid #e3e8ee;position:sticky;top:46px;z-index:4}',
-'#tp .tabs button{border:1px solid #e3e8ee;background:#fff;border-radius:999px;padding:4px 11px;font-size:13.5px;white-space:nowrap;color:#1d2b3a}',
-'#tp .tabs button.on{background:#0f5c5a;border-color:#0f5c5a;color:#fff}',
+'#tp .tabs{display:flex;flex-wrap:wrap;gap:2px 4px;padding:6px 10px 0;background:#fff;border-bottom:1px solid #dfe6ec;position:sticky;top:51px;z-index:4}',
+'#tp .tabs button{border:0;border-bottom:3px solid transparent;background:none;border-radius:8px 8px 0 0;padding:6px 11px 5px;font-size:14px;font-weight:500;white-space:nowrap;color:#5f6f80}#tp .tabs button:hover{color:#0f5c5a;background:#f2f7f6}',
+'#tp .tabs button.on{color:#0f5c5a;border-bottom-color:#e3a23b;background:#eef5f4;font-weight:700}',
 '#tp main{max-width:1100px;margin:0 auto;padding:16px 14px 60px}',
-'#tp .card{background:#fff;border:1px solid #e3e8ee;border-radius:18px;padding:16px;margin-bottom:14px}',
-'#tp .card h3{margin:0 0 10px;font-size:17px}',
+'#tp .card{background:#fff;border:1px solid #dfe6ec;border-radius:14px;padding:16px 18px;margin-bottom:14px;box-shadow:0 1px 0 #dfe6ec}',
+'#tp .card h3{margin:0 0 12px;font-size:17px;color:#16243a;padding-inline-start:10px;border-inline-start:4px solid #0f5c5a;line-height:1.5}',
 '#tp .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:14px}',
-'#tp .kpi{background:#fff;border:1px solid #e3e8ee;border-radius:16px;padding:12px;text-align:center}',
-'#tp .kpi b{display:block;font-family:"Graphik Arabic";font-size:26px;color:#0f5c5a;line-height:1.3}#tp .kpi small{color:#6b7a89;font-size:13px}',
+'#tp .kpi{background:#fff;border:1px solid #dfe6ec;border-top:3px solid #0f5c5a;border-radius:12px;padding:12px;text-align:center}',
+'#tp .kpi b{display:block;font-family:"Graphik Arabic";font-size:28px;color:#0f5c5a;line-height:1.3}#tp .kpi small{color:#5f6f80;font-size:13px}',
 '#tp .grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}@media(max-width:760px){#tp .grid2{grid-template-columns:1fr}}',
 '#tp label{display:block;font-size:13px;color:#6b7a89;margin:10px 0 4px}',
-'#tp input,#tp select{font-family:inherit;font-size:16px;padding:9px 12px;border:1.5px solid #e3e8ee;border-radius:12px;width:100%;background:#fbfcfd;color:#1d2b3a}',
+'#tp input,#tp select{font-family:inherit;font-size:16px;padding:9px 12px;border:1.5px solid #dfe6ec;border-radius:12px;width:100%;background:#fcfdfc;color:#16243a}#tp input:focus,#tp select:focus{outline:none;border-color:#0f5c5a;box-shadow:0 0 0 4px #e6f2f1}',
 '#tp .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}',
-'#tp .b{border:0;border-radius:12px;padding:9px 16px;font-size:15px;font-family:"Graphik Arabic";font-weight:600;background:#0f5c5a;color:#fff}',
-'#tp .b.g{background:#e3a23b;color:#3a2600}#tp .b.l{background:#eaf1f1;color:#0f5c5a}#tp .b.r{background:#fbeceb;color:#b03a2e}',
+'#tp .b{border:0;border-radius:12px;padding:9px 16px;font-size:15px;font-family:"Graphik Arabic";font-weight:700;background:#0f5c5a;color:#fff;box-shadow:inset 0 -3px 0 #0a3f3e}#tp .b.l,#tp .b.r{box-shadow:none}#tp .b:active{transform:translateY(1px)}',
+'#tp .b.g{background:#e3a23b;color:#3a2600;box-shadow:inset 0 -3px 0 #b97f22}#tp .b.l{background:#eaf3f2;color:#0f5c5a}#tp .b.r{background:#fdf1f0;color:#b03a2e}',
 '#tp .b:disabled{opacity:.5}',
 '#tp .chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}#tp .chips button{border:1px solid #e3e8ee;background:#fff;border-radius:999px;padding:3px 12px;font-size:14px}#tp .chips button.on{background:#e3a23b;border-color:#e3a23b;color:#3a2600}',
-'#tp table{width:100%;border-collapse:collapse;font-size:14.5px}#tp th{background:#f1f6f6;color:#0f5c5a;font-weight:600;padding:8px;text-align:right;position:sticky;top:0}',
+'#tp table{width:100%;border-collapse:collapse;font-size:14.5px}#tp th{background:#eef5f4;color:#0f5c5a;font-weight:700;padding:9px 8px;text-align:right;position:sticky;top:0;border-bottom:2px solid #0f5c5a}',
 '#tp td{border-top:1px solid #eef1f4;padding:7px 8px}#tp tr.click{cursor:pointer}#tp tr.click:hover td{background:#fafcfc}',
 '#tp .st{display:inline-block;border-radius:999px;padding:0 10px;font-size:12.5px}',
 '#tp .st.n{background:#eef1f4;color:#6b7a89}#tp .st.r{background:#fff4e0;color:#8a5a00}#tp .st.d{background:#e8f6ee;color:#1e8449}',
-'#tp .tw{overflow:auto;max-height:65vh;border:1px solid #e3e8ee;border-radius:14px}',
+'#tp .tw{overflow:auto;max-height:65vh;border:1px solid #dfe6ec;border-radius:12px}',
 '#tp .msg{font-size:14px;margin-top:8px;min-height:20px}#tp .ok{color:#1e8449}#tp .er{color:#b03a2e}',
 '#tp .drawer{position:fixed;inset:0;z-index:95;background:rgba(10,30,30,.45);display:flex;justify-content:flex-start}',
-'#tp .drawer .in{background:#fff;width:100%;max-width:440px;height:100%;overflow:auto;padding:18px}',
+'#tp .drawer .in{background:#f4f7f6;width:100%;max-width:440px;height:100%;overflow:auto;padding:18px;border-inline-end:4px solid #e3a23b}#tp .drawer .in h3{font-family:"Noto Naskh Arabic",serif}',
 '#tp .bars{display:grid;gap:7px}#tp .bar{display:grid;grid-template-columns:150px 1fr 48px;gap:8px;align-items:center;font-size:14px}',
 '#tp .bar i{display:block;height:12px;border-radius:6px;background:#eef1f4;overflow:hidden}#tp .bar i s{display:block;height:100%;background:#0f5c5a}',
-'#tp .note{background:#fff7e6;border:1px solid #f1d9a6;border-radius:12px;padding:10px 14px;font-size:14px}',
+'#tp .note{background:#fff8ea;border:1px solid #f1d9a6;border-inline-start:4px solid #e3a23b;border-radius:10px;padding:10px 14px;font-size:14px}',
 '#tp .smap .bands{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-bottom:10px}',
 '#tp .smap .band{border-radius:12px;padding:6px 2px;text-align:center;cursor:pointer;border:2px solid transparent;line-height:1.25}',
 '#tp .smap .band.on{border-color:#1d2b3a}#tp .smap .band b{display:block;font-family:"Graphik Arabic";font-size:22px;line-height:1.15}#tp .smap .band small{display:block;font-size:11.5px;font-weight:600;white-space:nowrap}#tp .smap .band em{display:block;font-style:normal;font-size:11px;opacity:.85}',
@@ -112,7 +112,7 @@ function open() { root.classList.remove('hide'); document.body.style.overflow = 
 function close() { root.classList.add('hide'); document.body.style.overflow = ''; clearInterval(T.auto); }
 function frame(inner) {
   var tabs = [['home', 'المتابعة'], ['sched', 'جدولة الاختبار'], ['settings', 'الإعدادات'], ['students', 'الطلاب'], ['questions', 'الأسئلة'], ['analysis', 'التحليل'], ['retake', 'الفرصة الثانية'], ['gift', 'خاص'], ['comments', 'التعليقات' + (newCom() ? ' (' + ar(newCom()) + ')' : '')], ['export', 'التصدير'], ['guests', 'الضيوف'], ['log', 'السجل']];
-  root.innerHTML = '<div class="tb"><h2 class="gh">مِحك<span>.</span> لوحة المعلم</h2><span class="sp"></span><button class="x" id="tRef">تحديث</button><button class="x" id="tOut">خروج</button><button class="x" id="tClose">إغلاق ✕</button><button class="x bell" id="tBell" title="الإشعارات" aria-label="الإشعارات"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><b id="tBellN"></b></button></div>' +
+  root.innerHTML = '<div class="tb"><h2 class="gh"><i>مِحك<span>.</span></i> لوحة المعلم</h2><span class="sp"></span><button class="x" id="tRef">تحديث</button><button class="x" id="tOut">خروج</button><button class="x" id="tClose">إغلاق ✕</button><button class="x bell" id="tBell" title="الإشعارات" aria-label="الإشعارات"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><b id="tBellN"></b></button></div>' +
     '<div class="tabs">' + tabs.map(function (t) { return '<button data-t="' + t[0] + '" class="' + (T.tab === t[0] ? 'on' : '') + '">' + t[1] + '</button>'; }).join('') + '</div><main id="tMain">' + inner + '</main>';
   [].forEach.call(root.querySelectorAll('.tabs button'), function (b) { b.onclick = function () { T.tab = b.getAttribute('data-t'); render(); }; });
   $('#tClose').onclick = close; $('#tRef').onclick = function () { this.textContent = 'جارٍ التحديث…'; this.disabled = true; loadData(); };
@@ -122,7 +122,7 @@ function frame(inner) {
 try { T.token = localStorage.getItem('mihak_t'); } catch (e) {}
 
 function loginView(msg) {
-  root.innerHTML = '<div class="tb"><h2 class="gh">مِحك<span>.</span> لوحة المعلم</h2><span class="sp"></span><button class="x" id="tClose">إغلاق ✕</button></div>' +
+  root.innerHTML = '<div class="tb"><h2 class="gh"><i>مِحك<span>.</span></i> لوحة المعلم</h2><span class="sp"></span><button class="x" id="tClose">إغلاق ✕</button></div>' +
     '<main><div class="card tlogin"><h3>دخول المعلم</h3><label>كلمة المرور</label><input type="password" id="tPw" autocomplete="current-password">' +
     '<p class="note" id="tFirst" style="margin-top:10px;display:none">أول دخول يعيّن كلمة المرور التي تكتبها (٦ أحرف فأكثر)، فاحفظها جيدًا.</p>' +
     '<button class="b" id="tGo" style="width:100%;margin-top:10px">دخول</button><div class="msg er" id="tMsg">' + esc(msg || '') + '</div></div></main>';
@@ -158,7 +158,7 @@ function loadData() {
   if (!T.data) root.innerHTML = '<div class="loading" style="padding-top:30vh"><div class="spin"></div>جارٍ تحميل البيانات…</div>';
   return api({ action: 'tdata' }).then(function (r) {
     if (!r.ok) { loginView(r.err); return; }
-    normalize_(r); startWatch(); setTimeout(backfillAlerts, 1500);
+    normalize_(r); startWatch(); setTimeout(backfillAlerts, 1500); setTimeout(syncSentMarks, 2500);
     if (T.data) diffAlerts(T.data.students, r.students);
     T.data = r; T.bankUnit = {}; r.bank.forEach(function (b) { T.bankUnit[b.id] = b.unit; });
     T.units = []; r.bank.slice().sort(function (a, b) { return a.id - b.id; }).forEach(function (b) { if (T.units.indexOf(b.unit) < 0) T.units.push(b.unit); });
@@ -379,7 +379,14 @@ function adminMsg() {
     (b.length ? '\n\n' + (a.length ? 'ثانيًا' : 'أولًا') + ': أرقام خطأ أو انتقلت لغير صاحبها:\n' + b.map(line).join('\n') : '') +
     '\n\nنأمل التكرم بالتواصل مع أولياء الأمور لتحديث الأرقام في منصة مدرستي، شاكرين لكم تعاونكم.\n\nمعلم المادة/ محمد آل سحمان\nمتوسطة بدر الكبرى';
 }
-function waSent(acc, who) { try { return !!localStorage.getItem('mihak_wa_' + acc + '_' + who); } catch (e) { return false; } }
+function waSent(acc, who) { var st = T.data && T.data.students.filter(function (x) { return x.acc === acc; })[0]; if (st && st.wsent && st.wsent[who]) return true; try { return !!localStorage.getItem('mihak_wa_' + acc + '_' + who); } catch (e) { return false; } }
+/* نقل علامات «أُرسل» المحفوظة في هذا الجهاز إلى الخادم مرة واحدة */
+function syncSentMarks() {
+  if (T.wsSynced || !T.data) return; T.wsSynced = true; var marks = [];
+  try { for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i), m = /^mihak_wa_(.+)_([gsb])$/.exec(k || ''); if (!m) continue;
+    var st = T.data.students.filter(function (x) { return x.acc === m[1]; })[0]; if (st && !(st.wsent && st.wsent[m[2]])) marks.push([m[1], m[2], +localStorage.getItem(k) || Date.now()]); } } catch (e) {}
+  if (marks.length) api({ action: 'twsync', marks: marks }).then(function (r) { if (r && r.ok) marks.forEach(function (m) { var st = T.data.students.filter(function (x) { return x.acc === m[0]; })[0]; if (st) { st.wsent = st.wsent || {}; st.wsent[m[1]] = m[2]; } }); }).catch(function () {});
+}
 function localNum(p) { var n = waNum(p); return n && n.indexOf('966') === 0 ? '0' + n.slice(3) : (n || '—'); }
 function niceTime(ms) {
   if (!ms) return '—';
@@ -474,7 +481,7 @@ function vRetake() {
     if (st.ownTo && left < dur && !confirm('تنبيه: الباقي على إغلاق الفرصة الثانية ' + minAr(Math.max(0, left)) + ' فقط، وهو أقل من مدة الاختبار (' + minAr(dur) + ')، فسيُقطع وقت ' + st.name + ' عند الإغلاق.\n\nهل تريد الإرسال مع ذلك؟')) return;
     try { if (window.Notification && Notification.permission === 'default') Notification.requestPermission(); } catch (e) {}
     var url = shortLink(st, who, tok, st.ownFrom || now);
-    api({ action: 'tinvsent', acc: st.acc }).catch(function () {});
+    api({ action: 'tinvsent', acc: st.acc, who: who }).catch(function () {}); st.wsent = st.wsent || {}; st.wsent[who] = Date.now();
     window.open('https://wa.me/' + num + '?text=' + encodeURIComponent('السلام عليكم ورحمة الله وبركاته\nأسعد الله أوقاتكم بكل خير\nعاجل من متوسطة بدر الكبرى\n\n' + url), '_blank');
     try { localStorage.setItem('mihak_wa_' + st.acc + '_' + who, String(Date.now())); } catch (e) {}
     setTimeout(vRetake, 400);
