@@ -874,18 +874,28 @@ function readPdf(file) {
     return { rows: out, kind: 'PDF', has: { tk: true, pa: false } };
   });
 }
-function importFile(file, done) {
-  var nm = file.name || '', isPdf = /\.pdf$/i.test(nm) || file.type === 'application/pdf';
-  return (isPdf ? readPdf(file) : readExcel(file)).then(function (r) {
-    if (!r.rows.length) throw new Error('لم أجد في الملف عمود البريد الإلكتروني مع درجات المهام أو المشاركة');
-    importPreview(r, nm, done);
+/* استيراد ملف أو عدة ملفات معًا (مثل كشوف الفصول الثلاثة) في معاينة واحدة */
+function importFiles(files, done) {
+  files = [].slice.call(files || []); if (!files.length) return Promise.resolve();
+  return Promise.all(files.map(function (f) {
+    var nm = f.name || '', isPdf = /\.pdf$/i.test(nm) || f.type === 'application/pdf';
+    return (isPdf ? readPdf(f) : readExcel(f)).then(function (r) { r.rows.forEach(function (x) { x.file = nm; }); return { name: nm, r: r, err: r.rows.length ? '' : 'لم أجد فيه عمود البريد الإلكتروني مع درجات المهام أو المشاركة' }; },
+      function (e) { return { name: nm, r: null, err: 'تعذّرت قراءته' + (e && e.message ? ': ' + e.message : '') }; });
+  })).then(function (res) {
+    var ok = res.filter(function (x) { return x.r && x.r.rows.length; });
+    if (!ok.length) throw new Error(res.map(function (x) { return x.name + ': ' + x.err; }).join(' — '));
+    var all = { rows: [], has: { tk: false, pa: false }, files: res };
+    ok.forEach(function (x) { all.rows = all.rows.concat(x.r.rows); if (x.r.has.tk) all.has.tk = true; if (x.r.has.pa) all.has.pa = true; x.kind = x.r.kind; });
+    importPreview(all, res.length === 1 ? res[0].name : ar(res.length) + ' ملفات', done);
   });
 }
+function importFile(file, done) { return importFiles([file], done); }
 function importPreview(r, fname, done) {
   var by = {}; T.data.students.forEach(function (s) { by[s.acc] = s; });
+  var occ = {}; r.rows.forEach(function (x) { (occ[x.acc] = occ[x.acc] || []).push(x.file || 'الملف'); });
   var seen = {}, rows = r.rows.map(function (x) {
     var s = by[x.acc], o = { x: x, s: s, ok: true, msg: '' };
-    if (seen[x.acc]) { o.ok = false; o.msg = 'مكرر في الملف'; } seen[x.acc] = 1;
+    var fs = occ[x.acc]; if (fs.length > 1) { o.ok = false; o.msg = 'مكرر — لن يُرصد حتى تصححه: ' + fs.filter(function (v, i) { return fs.indexOf(v) === i; }).join(' و'); } seen[x.acc] = 1;
     if (!s) { o.ok = false; o.msg = 'غير موجود في مِحك'; }
     else if (x.warn) { o.ok = false; o.msg = x.warn; }
     else if (x.tk !== undefined && x.tk !== null && (x.tk < 0 || x.tk > 30)) { o.ok = false; o.msg = 'درجة المهام خارج الحد (٠–٣٠)'; }
@@ -894,7 +904,7 @@ function importPreview(r, fname, done) {
     if (o.ok && s) { var same = (x.tk === undefined || x.tk === null || +x.tk === +s.tk) && (x.pa === undefined || x.pa === null || +x.pa === +s.pa); o.same = same; }
     return o;
   });
-  var cls = []; rows.forEach(function (o) { if (o.s && cls.indexOf(o.s.cls) < 0) cls.push(o.s.cls); });
+  var cls = []; rows.forEach(function (o) { if (o.s && cls.indexOf(o.s.cls) < 0) cls.push(o.s.cls); }); cls.sort(function (a, b) { return a.localeCompare(b, 'ar'); });
   var missing = T.data.students.filter(function (s) { return cls.indexOf(s.cls) >= 0 && !seen[s.acc]; });
   var bn = function (p, q) { return byName(p.s || { name: p.x.name || p.x.acc }, q.s || { name: q.x.name || q.x.acc }); }; missing.sort(byName);
   var good = rows.filter(function (o) { return o.ok && !o.same; }).sort(bn), same = rows.filter(function (o) { return o.ok && o.same; }).sort(bn), bad = rows.filter(function (o) { return !o.ok; }).sort(bn);
@@ -903,11 +913,12 @@ function importPreview(r, fname, done) {
   var tbl = function (arr, cap) { return arr.length ? '<div class="tw"><table><tr><th>#</th><th>الطالب</th><th>الفصل</th>' + (r.has.tk ? '<th>المهام</th>' : '') + (r.has.pa ? '<th>المشاركة</th>' : '') + (cap ? '<th>' + cap + '</th>' : '') + '</tr>' +
     arr.map(function (q, i) { return '<tr><td>' + ar(i + 1) + '</td><td>' + esc(q.s ? q.s.name : (q.x.name || q.x.acc)) + (q.s ? '' : ' <small dir="ltr" style="color:#6b7a89">' + esc(q.x.acc) + '</small>') + '</td><td>' + esc(q.s ? q.s.cls : '—') + '</td>' + (r.has.tk ? cell(q.s && q.s.tk, q.x.tk) : '') + (r.has.pa ? cell(q.s && q.s.pa, q.x.pa) : '') + (cap ? '<td style="color:#b03a2e">' + esc(q.msg) + '</td>' : '') + '</tr>'; }).join('') + '</table></div>' : ''; };
   o.innerHTML = '<div style="max-width:760px;margin:0 auto"><div class="card"><div class="row" style="justify-content:space-between;align-items:center"><h3 style="margin:0">معاينة الاستيراد</h3><button class="b l" id="imX">إغلاق ×</button></div>' +
-    '<p style="margin:6px 0;color:#6b7a89;font-size:14px">الملف: ' + esc(fname) + ' (' + r.kind + ') — يُستورد منه: ' + [r.has.tk ? 'المهام الأدائية من ٣٠' : '', r.has.pa ? 'المشاركة من ١٠' : ''].filter(Boolean).join(' و') + '. المطابقة بالبريد الإلكتروني.</p>' +
-    '<div class="gfk" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin:10px 0"><div style="background:#e8f6ee;border-radius:12px;padding:10px;text-align:center"><b style="display:block;font-size:22px;color:#1e8449">' + ar(good.length) + '</b>تُرصد أو تتحدّث</div><div style="background:#f4f8f8;border-radius:12px;padding:10px;text-align:center"><b style="display:block;font-size:22px">' + ar(same.length) + '</b>لم تتغير</div><div style="background:#fbeceb;border-radius:12px;padding:10px;text-align:center"><b style="display:block;font-size:22px;color:#b03a2e">' + ar(bad.length) + '</b>لن تُرصد</div><div style="background:#fff4e0;border-radius:12px;padding:10px;text-align:center"><b style="display:block;font-size:22px;color:#8a5a00">' + ar(missing.length) + '</b>من الفصل ليسوا في الملف</div></div>' +
+    (r.files ? '<div style="margin:8px 0">' + r.files.map(function (f) { var fc = []; if (f.r) f.r.rows.forEach(function (x) { var st = by[x.acc]; if (st && fc.indexOf(st.cls) < 0) fc.push(st.cls); }); return '<div style="display:flex;justify-content:space-between;gap:8px;padding:7px 10px;border-radius:10px;margin-bottom:4px;background:' + (f.err ? '#fbeceb' : '#f4f8f8') + ';font-size:13.5px"><span>📄 ' + esc(f.name) + (f.kind ? ' <small style="color:#6b7a89">(' + f.kind + ')</small>' : '') + '</span><b style="color:' + (f.err ? '#b03a2e' : '#0f5a55') + '">' + (f.err ? esc(f.err) : ar(f.r.rows.length) + ' طالبًا' + (fc.length ? ' — ' + esc(fc.join('، ')) : '')) + '</b></div>'; }).join('') + '</div>' : '') +
+    '<p style="margin:6px 0;color:#6b7a89;font-size:14px">' + (r.files && r.files.length > 1 ? 'الملفات: ' + ar(r.files.length) : 'الملف: ' + esc(fname)) + ' — يُستورد منه: ' + [r.has.tk ? 'المهام الأدائية من ٣٠' : '', r.has.pa ? 'المشاركة من ١٠' : ''].filter(Boolean).join(' و') + '. المطابقة بالبريد الإلكتروني.</p>' +
+    '<div class="gfk" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin:10px 0"><div style="background:#e8f6ee;border-radius:12px;padding:10px;text-align:center"><b style="display:block;font-size:22px;color:#1e8449">' + ar(good.length) + '</b>تُرصد أو تتحدّث</div><div style="background:#f4f8f8;border-radius:12px;padding:10px;text-align:center"><b style="display:block;font-size:22px">' + ar(same.length) + '</b>لم تتغير</div><div style="background:#fbeceb;border-radius:12px;padding:10px;text-align:center"><b style="display:block;font-size:22px;color:#b03a2e">' + ar(bad.length) + '</b>لن تُرصد</div><div style="background:#fff4e0;border-radius:12px;padding:10px;text-align:center"><b style="display:block;font-size:22px;color:#8a5a00">' + ar(missing.length) + '</b>' + (r.files && r.files.length > 1 ? 'من الفصول ليسوا في الملفات' : 'من الفصل ليسوا في الملف') + '</div></div>' +
     (bad.length ? '<h3 style="color:#b03a2e">لن تُرصد — راجعها</h3>' + tbl(bad, 'السبب') : '') +
-    (good.length ? '<h3>تُرصد أو تتحدّث</h3>' + tbl(good) : '') +
-    (missing.length ? '<h3 style="color:#8a5a00">من الفصل وليسوا في الملف (لا تتغير درجاتهم)</h3><p style="font-size:14px">' + missing.map(function (s) { return esc(s.name) + ' <small style="color:#6b7a89">' + esc(s.cls) + '</small>'; }).join('، ') + '</p>' : '') +
+    (good.length ? '<h3>تُرصد أو تتحدّث</h3>' + (cls.length > 1 ? cls.map(function (c) { var g = good.filter(function (q) { return q.s && q.s.cls === c; }); return g.length ? '<h4 style="margin:12px 0 6px;color:#0f5a55">' + esc(c) + ' (' + ar(g.length) + ')</h4>' + tbl(g) : ''; }).join('') : tbl(good)) : '') +
+    (missing.length ? '<h3 style="color:#8a5a00">' + (r.files && r.files.length > 1 ? 'من هذه الفصول وليسوا في الملفات' : 'من الفصل وليسوا في الملف') + ' (لا تتغير درجاتهم)</h3><p style="font-size:14px">' + missing.map(function (s) { return esc(s.name) + ' <small style="color:#6b7a89">' + esc(s.cls) + '</small>'; }).join('، ') + '</p>' : '') +
     (same.length ? '<details style="margin-top:8px"><summary style="cursor:pointer;color:#6b7a89">لم تتغير درجاتهم (' + ar(same.length) + ')</summary>' + tbl(same) + '</details>' : '') +
     '<div class="row" style="margin-top:14px;gap:8px"><button class="b" id="imGo" style="flex:1"' + (good.length ? '' : ' disabled') + '>' + (good.length ? 'اعتماد ' + ar(good.length) + ' ' + (good.length > 2 && good.length < 11 ? 'طلاب' : 'طالبًا') : 'لا جديد للاعتماد') + '</button><button class="b l" id="imNo">إلغاء</button></div><div class="msg" id="imMsg"></div></div></div>';
   root.appendChild(o);
@@ -924,9 +935,9 @@ function importPreview(r, fname, done) {
 }
 function vGrades() {
   var arr = list();
-  var h = chips() + '<div class="card"><div class="row" style="justify-content:space-between;align-items:center;gap:8px"><h3 style="margin:0">درجات المادة</h3>' +
-    '<div class="row" style="gap:8px"><label class="b g" style="padding:8px 14px;cursor:pointer;margin:0">استيراد كشف «أثر» — إكسل أو PDF<input type="file" id="grFile" accept=".xlsx,.xls,.csv,.pdf,application/pdf" style="display:none"></label></div></div>' +
-    '<p style="margin:8px 0 0;font-size:13.5px;color:#6b7a89">الاختبار من ٢٠ + المهام الأدائية من ٣٠ + المشاركة من ١٠ = المجموع من ٦٠. يُطابق الاستيراد الطلاب بالبريد الإلكتروني، ويعرض لك معاينة قبل الحفظ.</p><div class="msg" id="grMsg"></div></div>' +
+  var h = chips() + '<div class="card" id="grDrop"><div class="row" style="justify-content:space-between;align-items:center;gap:8px"><h3 style="margin:0">درجات المادة</h3>' +
+    '<div class="row" style="gap:8px"><label class="b g" style="padding:8px 14px;cursor:pointer;margin:0">استيراد كشوف «أثر» — ملف أو أكثر<input type="file" id="grFile" multiple accept=".xlsx,.xls,.csv,.pdf,application/pdf" style="display:none"></label></div></div>' +
+    '<p style="margin:8px 0 0;font-size:13.5px;color:#6b7a89">الاختبار من ٢٠ + المهام الأدائية من ٣٠ + المشاركة من ١٠ = المجموع من ٦٠. يُطابق الاستيراد الطلاب بالبريد الإلكتروني، ويعرض لك معاينة قبل الحفظ. ولك أن تختار كشوف الفصول كلها معًا (اضغط Ctrl مع النقر على كل ملف)، أو تسحبها وتُفلتها على هذا المربع.</p><div class="msg" id="grMsg"></div></div>' +
     '<div class="card"><div class="row" style="justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px"><b>' + ar(arr.length) + ' طالبًا</b><span id="paSt" style="font-size:13.5px;color:#6b7a89">المشاركة تُحفظ تلقائيًا</span></div>' +
     '<p style="margin:0 0 8px;font-size:13px;color:#6b7a89">اكتب درجة المشاركة ثم اضغط <b>Enter</b> للانتقال إلى الطالب التالي. وللتكرار: اكتب الدرجة ثم انقر على خانتها <b>نقرًا مزدوجًا</b> فتتكرر في كل الخانات الفارغة من هذه القائمة.</p>' +
     '<div class="tw"><table><tr><th>#</th><th>الاسم</th><th>الفصل</th><th>الاختبار<br><small>من ٢٠</small></th><th>المهام<br><small>من ٣٠</small></th><th>المشاركة<br><small>من ١٠</small></th><th>المجموع<br><small>من ٦٠</small></th></tr>' +
@@ -935,8 +946,10 @@ function vGrades() {
         '<td><input class="paIn" data-a="' + s.acc + '" inputmode="decimal" enterkeyhint="next" value="' + esc(isNum(s.pa) ? String(s.pa) : '') + '" placeholder="—" style="width:64px;text-align:center;padding:6px"></td><td><b class="paTot" data-a="' + s.acc + '">' + dash(totOf(s)) + '</b></td></tr>'; }).join('') +
     '</table></div></div>';
   frame(h); bindChips();
-  root.querySelector('#grFile').onchange = function () { var f = this.files[0]; this.value = ''; if (!f) return; var m = root.querySelector('#grMsg'); m.innerHTML = '<span class="ok">جارٍ قراءة الملف…</span>';
-    importFile(f, function () { if (T.tab === 'grades') render(); }).then(function () { var mm = root.querySelector('#grMsg'); if (mm) mm.innerHTML = ''; }).catch(function (e) { root.querySelector('#grMsg').innerHTML = '<span class="er">' + esc((e && e.message) || 'تعذّرت قراءة الملف') + '</span>'; }); };
+  var runImp = function (fl) { if (!fl || !fl.length) return; var m = root.querySelector('#grMsg'); m.innerHTML = '<span class="ok">جارٍ قراءة ' + (fl.length > 1 ? ar(fl.length) + ' ملفات' : 'الملف') + '…</span>';
+    importFiles(fl, function () { if (T.tab === 'grades') render(); }).then(function () { var mm = root.querySelector('#grMsg'); if (mm) mm.innerHTML = ''; }).catch(function (e) { var mm = root.querySelector('#grMsg'); if (mm) mm.innerHTML = '<span class="er">' + esc((e && e.message) || 'تعذّرت قراءة الملف') + '</span>'; }); };
+  root.querySelector('#grFile').onchange = function () { var fl = [].slice.call(this.files || []); this.value = ''; runImp(fl); };
+  var dz = root.querySelector('#grDrop'); if (dz) { dz.ondragover = function (e) { e.preventDefault(); dz.style.outline = '2px dashed #e3a23b'; }; dz.ondragleave = function () { dz.style.outline = ''; }; dz.ondrop = function (e) { e.preventDefault(); dz.style.outline = ''; runImp([].slice.call(e.dataTransfer.files || [])); }; }
   var ins = [].slice.call(root.querySelectorAll('.paIn')), stu = function (a) { return T.data.students.filter(function (x) { return x.acc === a; })[0]; };
   var Q = T.paQ || (T.paQ = {}), st = root.querySelector('#paSt');
   var mark = function (inp, c) { inp.style.borderColor = c || ''; inp.style.background = c === '#e3a23b' ? '#fff8ea' : c === '#1e8449' ? '#eef8f1' : c === '#b03a2e' ? '#fbeceb' : ''; };
