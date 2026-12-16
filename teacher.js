@@ -786,7 +786,7 @@ function studentDrawer(acc) {
 }
 function vAnalysis() {
   if (T.anKind === 'pf') return vAnalysisPF();
-  var sw = '<div class="row" style="gap:8px;margin-bottom:12px"><button class="b" id="anEx">تحليل الاختبار</button><button class="b l" id="anPf">تحليل المهام والمشاركة</button></div>';
+  var sw = '<div class="row" style="gap:8px;margin-bottom:12px;align-items:center"><button class="b" id="anEx">تحليل الاختبار</button><button class="b l" id="anPf">تحليل المهام والمشاركة</button><button class="b r" id="anPdf" style="margin-inline-start:auto">تصدير هذا التحليل — PDF</button></div><div class="msg" id="anMsg"></div>';
   var arr = list(), st = stats(arr);
   if (!st.done) { frame(chips() + sw + '<div class="card"><p style="margin:0">لا توجد نتائج بعد في هذا الاختيار.</p></div>'); bindChips(); bindAnSw(); return; }
   var items = itemStats(arr), hard = items.slice().sort(function (a, b) { return a.pct - b.pct; }).slice(0, 10);
@@ -1024,7 +1024,7 @@ function pfStats(arr) {
 function pfClassRows() { return classes().map(function (c) { var p = pfStats(T.data.students.filter(function (s) { return s.cls === c; })); return { cls: c, p: p }; }); }
 function vAnalysisPF() {
   var arr = list(), p = pfStats(arr);
-  var sw = '<div class="row" style="gap:8px;margin-bottom:12px"><button class="b l" id="anEx">تحليل الاختبار</button><button class="b" id="anPf">تحليل المهام والمشاركة</button></div>';
+  var sw = '<div class="row" style="gap:8px;margin-bottom:12px;align-items:center"><button class="b l" id="anEx">تحليل الاختبار</button><button class="b" id="anPf">تحليل المهام والمشاركة</button><button class="b r" id="anPdf" style="margin-inline-start:auto">تصدير هذا التحليل — PDF</button></div><div class="msg" id="anMsg"></div>';
   if (!p.n) { frame(chips() + sw + '<div class="card"><p style="margin:0">لم تُرصد المهام الأدائية والمشاركة معًا لأي طالب في هذا الاختيار بعد.</p></div>'); bindChips(); bindAnSw(); return; }
   var cr = pfClassRows();
   var h = chips() + sw + '<div class="card" style="padding:10px 16px"><p style="margin:0;font-size:13.5px;color:#6b7a89">الدرجة من ٤٠ = المهام الأدائية (من ٣٠) + المشاركة (من ١٠). يشمل التحليل من رُصدت له الدرجتان: <b>' + ar(p.n) + '</b> من ' + ar(p.all) + (p.miss ? '، ولم يكتمل رصد <b style="color:#b03a2e">' + ar(p.miss) + '</b>' : '') + '.</p></div>' +
@@ -1044,7 +1044,8 @@ function vAnalysisPF() {
 function pfLvChart(p) { var o = base(Math.max.apply(null, p.lv.map(function (l) { return l.k; })) + 1); o.scales.y.max = undefined; o.scales.y.ticks = { precision: 0, callback: function (v) { return ar(v); } }; o.scales.x.reverse = true; o.scales.y.position = 'right';
   return { type: 'bar', data: { labels: p.lv.map(function (l) { return l.n; }), datasets: [{ data: p.lv.map(function (l) { return l.k; }), backgroundColor: p.lv.map(function (l) { return l.c; }), borderRadius: 8 }] }, options: o }; }
 function pfClsChart(cr) { var x = cr.filter(function (r) { return r.p.n; }), o = base(40); o.scales.x.reverse = true; o.scales.y.position = 'right'; return { type: 'bar', data: { labels: x.map(function (r) { return r.cls; }), datasets: [{ data: x.map(function (r) { return r.p.mean; }), backgroundColor: GOLD, borderRadius: 8 }] }, options: o }; }
-function bindAnSw() { var a = root.querySelector('#anEx'), b = root.querySelector('#anPf'); if (a) a.onclick = function () { T.anKind = 'exam'; render(); }; if (b) b.onclick = function () { T.anKind = 'pf'; render(); }; }
+function bindAnSw() { var a = root.querySelector('#anEx'), b = root.querySelector('#anPf'), e = root.querySelector('#anPdf');
+  if (e) e.onclick = function () { var bt = this, t = bt.textContent; bt.disabled = true; bt.textContent = 'جارٍ الإعداد…'; Promise.resolve().then(T.anKind === 'pf' ? pfPDF : analysisPDF).catch(function (x) { var m = root.querySelector('#anMsg'); if (m) m.innerHTML = '<span class="er">تعذّر التصدير: ' + esc((x && x.message) || x) + '</span>'; }).then(function () { bt.disabled = false; bt.textContent = t; }); }; if (a) a.onclick = function () { T.anKind = 'exam'; render(); }; if (b) b.onclick = function () { T.anKind = 'pf'; render(); }; }
 function pfPDF() {
   return lib('chart').then(function () {
     Chart.defaults.font.family = 'Expo Arabic';
