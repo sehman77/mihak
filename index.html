@@ -321,6 +321,11 @@ function invShort(c){ try{ var f=String(c).split('~'); if(f.length<10) return nu
   return { who:/^(g|s|b)$/.test(f[0])?f[0]:'s', k:'I:'+f[1]+'~'+exp+'~'+f[3],
     data:{ok:true,name:arDec(f[4]),guardian:arDec(f[5]),prev:{s20:f[6]===''?null:+f[6]},from:parseInt(f[7],36)*60000,to:parseInt(f[8],36)*60000,durationMin:+f[9],cls:f[10]?'الثاني '+arDec(f[10]):'',acc:f[1],status:'',retake:true} }; }catch(e){ return null; } }
 function pctC(p){ return p>=70?'#2e9e63':p>=40?'#e0a23b':'#d0533f'; }
+function exBlock(ex,s20,isG){ ex=ex||{}; var has=function(v){return v!==null&&v!==undefined&&v!=='';};
+  if(!has(ex.tk)&&!has(ex.pa)) return '';
+  var row=function(l,v,m,bold){ return '<div><span>'+l+'</span><b'+(bold?' style="color:var(--brand)"':'')+'>'+ar(String(v).replace('.','٫'))+' <small style="color:var(--muted);font-weight:500">من '+m+'</small></b></div>'; };
+  return '<div class="sec" style="margin:18px 0 6px;font-family:Graphik Arabic;font-weight:700;font-size:17px;color:var(--brand)">'+(isG?'درجات ابنكم في المادة':'درجاتك في المادة')+'</div><div class="rows" style="margin-top:6px">'+
+    (has(s20)?row('الاختبار',s20,'٢٠'):'')+(has(ex.tk)?row('المهام الأدائية',ex.tk,'٣٠'):'')+(has(ex.pa)?row('المشاركة',ex.pa,'١٠'):'')+(has(ex.tot)?row('المجموع',ex.tot,'٦٠',1):'')+'</div>'; }
 function showResults(R,el){
   if(!el){ show('sResult'); var tb=document.getElementById('tBtn'); if(tb) tb.style.display='none'; }
   var P=function(a){ return a&&a[1]?Math.round(100*a[0]/a[1]):null; }, pos={}, mine={};
@@ -335,7 +340,7 @@ function showResults(R,el){
   var h='<div class="top"><span class="school">متوسطة بدر الكبرى</span><h2>نتيجتك</h2><p>اختبار الفترة الثانية · الرياضيات · '+esc(R.cls)+'</p></div><div class="body">'+
     '<p class="to">ابني الطالب/ '+esc(R.name)+' وفقك الله</p>'+
     '<div class="score" style="background:'+band[0]+';border-color:transparent"><b style="color:'+band[1]+'">'+(sc===null||sc===undefined?'—':ar(sc))+'</b><div><strong style="font-family:Graphik Arabic">من ٢٠</strong>'+(gradeWords(sc)?'<em style="display:block;font-style:normal;font-weight:700;color:'+band[1]+';font-size:15px;margin:2px 0">('+gradeWords(sc)+')</em>':'')+'<small>درجتك في اختبار الفترة الثانية لمادة الرياضيات</small></div></div>'+
-    '<div class="rows"><div><span>دخلت</span><b>'+(R.start?invTimeH(R.start):'—')+'</b></div><div><span>أرسلت</span><b>'+(R.sent?invTimeH(R.sent):'—')+'</b></div><div><span>المحاولات</span><b>'+ar(R.attempts||1)+'</b></div></div>';
+    exBlock(R.ex,sc,false)+'<div class="rows"><div><span>دخلت</span><b>'+(R.start?invTimeH(R.start):'—')+'</b></div><div><span>أرسلت</span><b>'+(R.sent?invTimeH(R.sent):'—')+'</b></div><div><span>المحاولات</span><b>'+ar(R.attempts||1)+'</b></div></div>';
   if((R.mine||[]).length){
     h+='<div class="sec">إتقان الوحدات</div><p style="margin:0;color:var(--muted);font-size:13px">نسبتك، ثم نسبة فصلك، ثم نسبة جميع الطلاب</p>'+
       Object.keys(units).map(function(u){ var me=P(units[u]), c=P((R.cls_.u||{})[u]), a=P((R.all.u||{})[u]);
@@ -392,7 +397,7 @@ function invRender(r, who){
     '<div class="body">'+
     (isB?'<p class="to">ولي أمر الطالب رعاكم الله<br>وابنكم الطالب/ '+esc(r.name)+(r.cls?' ('+esc(r.cls)+')':'')+' وفقه الله</p>':isG?'<p class="to">ولي أمر الطالب رعاكم الله<br><span style="font-size:.92em">الطالب/ '+esc(r.name)+(r.cls?' ('+esc(r.cls)+')':'')+'</span></p>':'<p class="to">ابني الطالب/ '+esc(r.name)+' وفقك الله</p>')+
     '<p class="greet">السلام عليكم ورحمة الله وبركاته، أسعد الله أوقاتكم بكل خير</p>'+
-    (abs?'':'<div class="score"><b>'+pv+'</b><div><strong style="font-family:Graphik Arabic">من ٢٠</strong>'+(r.prev&&gradeWords(r.prev.s20)?'<em style="display:block;font-style:normal;font-weight:700;color:var(--warn);font-size:15px;margin:2px 0">('+gradeWords(r.prev.s20)+')</em>':'')+'<small>'+(isG?'درجة ابنكم':'درجتك')+' في اختبار الفترة الثانية لمادة الرياضيات</small></div></div>')+
+    (abs?'':'<div class="score"><b>'+pv+'</b><div><strong style="font-family:Graphik Arabic">من ٢٠</strong>'+(r.prev&&gradeWords(r.prev.s20)?'<em style="display:block;font-style:normal;font-weight:700;color:var(--warn);font-size:15px;margin:2px 0">('+gradeWords(r.prev.s20)+')</em>':'')+'<small>'+(isG?'درجة ابنكم':'درجتك')+' في اختبار الفترة الثانية لمادة الرياضيات</small></div></div>')+exBlock(r.ex,r.status==='أُرسل'?r.s20:null,isG)+
     '<div class="good">'+(abs?(isG?'لم يؤدِّ ابنكم اختبار الفترة الثانية لمادة الرياضيات في موعده، وحرصًا على مصلحته أُتيح له بإذن الله <b>موعد جديد</b> لأدائه بنموذج خاص به.':'لم تؤدِّ اختبار الفترة الثانية لمادة الرياضيات في موعده، وأُتيح لك بإذن الله <b>موعد جديد</b> لأدائه بنموذج خاص بك.'):isG?'وحرصًا على مصلحته أُتيحت له بإذن الله <b>فرصة ثانية</b> بنموذج جديد، وتُعتمد له <b>الدرجة الأعلى</b> من المحاولتين، فلا يخسر شيئًا.':'أُتيحت لك بإذن الله <b>فرصة ثانية</b> بنموذج جديد، وتُعتمد لك <b>الدرجة الأعلى</b> من المحاولتين، فلا تخسر شيئًا.')+'</div>'+
     '<div class="rows"><div><span>يُفتح</span><b>'+invTimeH(r.from)+'</b></div><div><span>يُغلق</span><b>'+invTimeH(r.to)+'</b></div><div><span>المدة</span><b>'+invMin(r.durationMin)+' من لحظة البدء</b></div>'+
     '<div><span>الدخول</span><b>'+(isG?'حسابه':'حسابك')+' في منصة مدرستي <span dir="ltr" style="color:var(--brand);min-width:0">'+esc(r.acc)+'</span>، والرمز آخر ٤ أرقام من جوال ولي '+(isG?'الأمر':'أمرك')+' المسجل في منصة مدرستي</b></div></div>'+
@@ -419,7 +424,7 @@ setTimeout(function(){ try{ var q=new URLSearchParams(location.search), k=q.get(
 
 $('tBtn').onclick=function(){
   if(window.MIHAK_T) return window.MIHAK_T.open();
-  var sc=document.createElement('script');sc.src='teacher.js?v=56';sc.onload=function(){window.MIHAK_T.open();};document.head.appendChild(sc);
+  var sc=document.createElement('script');sc.src='teacher.js?v=57';sc.onload=function(){window.MIHAK_T.open();};document.head.appendChild(sc);
 };
 var S={token:null,name:'',cls:'',acc:'',total:0,items:[],answers:[],pending:{},cur:0,deadline:0,skew:0,exits:0,maxExits:3,done:false,loadingFrom:{}};
 try{ var saved=JSON.parse(sessionStorage.getItem('mihak')||'null'); if(saved&&saved.token){ S.token=saved.token;S.name=saved.name;S.cls=saved.cls;S.acc=saved.acc;S.exam=saved.exam;S.guest=saved.guest;S.pin=saved.pin; } }catch(e){}
