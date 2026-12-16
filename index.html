@@ -82,6 +82,25 @@ label{display:block;font-size:14px;color:var(--muted);margin:14px 0 5px;font-wei
 .inv .rows div{display:flex;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line);font-size:15px}.inv .rows div:last-child{border-bottom:0}
 .inv .rows span{color:var(--muted);min-width:62px}.inv .rows b{font-weight:600}
 .inv .state{text-align:center;border-radius:var(--r);padding:10px;margin:10px 0;font-family:'Graphik Arabic';font-weight:600}
+.res{container-type:inline-size}
+@media(min-width:900px){#sResult .capsule.res{max-width:1180px}}
+.res .kgrid{display:grid;grid-template-columns:repeat(var(--ks,1),1fr);gap:8px;margin:14px 0}
+.res .kgrid .kc{padding:12px 6px}.res .kgrid[style*="--ks:3"] .kc b{font-size:34px}.res .kgrid[style*="--ks:3"] .kc em{font-size:12px}
+.res .kc{border-radius:var(--r);border-top:5px solid;padding:14px 12px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:2px}
+.res .kc .kl{font-family:'Graphik Arabic';font-weight:700;font-size:15px;color:var(--ink)}
+.res .kc b{font-family:'Graphik Arabic';font-size:42px;line-height:1.1}
+.res .kc .km{font-size:13px;color:var(--muted)}.res .kc em{font-style:normal;font-weight:700;font-size:13.5px;margin-top:4px}
+.res .kc.kt{grid-column:1/-1}.res .kc .kg{color:#fff;border-radius:999px;padding:3px 14px;font-size:14.5px;margin:6px 0 2px;font-family:'Graphik Arabic'}
+.res .kc .kmsg{margin:6px 0 0;font-size:14.5px;line-height:1.7;color:var(--ink);max-width:420px}
+.res .cols{display:block}
+@container (min-width:860px){
+ .res .kgrid{grid-template-columns:repeat(var(--kn,4),1fr);gap:14px}.res .kgrid.k1{--kn:1}.res .kgrid.k2{--kn:2}.res .kgrid.k3{--kn:3}.res .kgrid.k4{--kn:4}
+ .res .kgrid .kc,.res .kc.kt{grid-column:auto}
+ .res .kgrid .kc{padding:14px 12px}
+ .res .kgrid .kc b,.res .kgrid[style*="--ks:3"] .kc b{font-size:48px}.res .kgrid[style*="--ks:3"] .kc em{font-size:13.5px}
+ .res .cols{display:grid;grid-template-columns:1fr 1fr;gap:28px;align-items:start}
+ .res .rows{display:grid;grid-template-columns:repeat(3,1fr)}.res .rows div{border-bottom:0;border-inline-start:1px solid var(--line)}.res .rows div:first-child{border-inline-start:0}
+}
 .res .sec{margin:20px 0 8px;font-family:'Graphik Arabic';font-weight:700;font-size:17px;color:var(--brand);display:flex;align-items:center;gap:8px}
 .res .sec::after{content:"";flex:1;height:1px;background:var(--line)}
 .res .two{display:grid;grid-template-columns:1fr 2px 1fr;gap:10px;align-items:start}.res .two>i{background:linear-gradient(var(--brand),var(--gold));border-radius:2px;align-self:stretch;opacity:.55}
@@ -326,6 +345,17 @@ function exBlock(ex,s20,isG){ ex=ex||{}; var has=function(v){return v!==null&&v!
   var row=function(l,v,m,bold){ return '<div><span>'+l+'</span><b'+(bold?' style="color:var(--brand)"':'')+'>'+ar(String(v).replace('.','٫'))+' <small style="color:var(--muted);font-weight:500">من '+m+'</small></b></div>'; };
   return '<div class="sec" style="margin:18px 0 6px;font-family:Graphik Arabic;font-weight:700;font-size:17px;color:var(--brand)">'+(isG?'درجات ابنكم في المادة':'درجاتك في المادة')+'</div><div class="rows" style="margin-top:6px">'+
     (has(s20)?row('الاختبار',s20,'٢٠'):'')+(has(ex.tk)?row('المهام الأدائية',ex.tk,'٣٠'):'')+(has(ex.pa)?row('المشاركة',ex.pa,'١٠'):'')+(has(ex.tot)?row('المجموع',ex.tot,'٦٠',1):'')+'</div>'; }
+/* كبسولات الدرجات: الاختبار ثم المهام ثم المشاركة ثم المجموع، وما لم يُرصد لا يظهر */
+var LEVELS=[[90,'ممتاز','#1e8449','#e8f6ee','أداء متميز، بارك الله فيك وزادك علمًا وتوفيقًا.'],[80,'جيد جدًا','#0f5a55','#e6f1f1','أداء جميل، وبقليل من الجهد تبلغ الامتياز بإذن الله.'],[70,'جيد','#8a5a00','#fff4e0','مستوى جيد، وأنت قادر على الأفضل بالمراجعة المنتظمة بإذن الله.'],[60,'مقبول','#b8621b','#fdeee2','تحتاج إلى مزيد من المراجعة والاجتهاد، وأنت أهل للتقدم بإذن الله.'],[-1,'ضعيف','#b03a2e','#fbeceb','مستواك يحتاج إلى متابعة جادة، فاستعن بالله وراجع معلمك، وستتحسن بإذن الله.']];
+function levelOf(v,max){ var p=100*v/max; for(var i=0;i<LEVELS.length;i++) if(p>=LEVELS[i][0]) return LEVELS[i]; return LEVELS[LEVELS.length-1]; }
+function arN(v){ return ar(String(v).replace('.','٫')); }
+function kGrid(R,sc,band){ var ex=R.ex||{}, has=function(v){return v!==null&&v!==undefined&&v!=='';}, cs=[];
+  var card=function(lbl,v,max,col,bg,extra){ return '<div class="kc" style="background:'+bg+';border-top-color:'+col+'"><span class="kl">'+lbl+'</span><b style="color:'+col+'">'+arN(v)+'</b><span class="km">من '+ar(max)+'</span>'+(extra||'')+'</div>'; };
+  if(has(sc)) cs.push(card('اختبار الفترة',sc,20,band[1],band[0],gradeWords(sc)?'<em style="color:'+band[1]+'">'+gradeWords(sc)+'</em>':''));
+  if(has(ex.tk)){ var l1=levelOf(ex.tk,30); cs.push(card('المهام الأدائية',ex.tk,30,l1[2],l1[3])); }
+  if(has(ex.pa)){ var l2=levelOf(ex.pa,10); cs.push(card('المشاركة',ex.pa,10,l2[2],l2[3])); }
+  if(has(ex.tot)){ var L=levelOf(ex.tot,60); cs.push('<div class="kc kt" style="background:'+L[3]+';border-top-color:var(--gold)"><span class="kl">المجموع</span><b style="color:'+L[2]+'">'+arN(ex.tot)+'</b><span class="km">من ٦٠</span><strong class="kg" style="background:'+L[2]+'">'+L[1]+'</strong><p class="kmsg">'+L[4]+'</p></div>'); }
+  var ks=cs.length-(has(ex.tot)?1:0); return '<div class="kgrid k'+cs.length+'" style="--ks:'+Math.max(1,ks)+'">'+cs.join('')+'</div>'; }
 function showResults(R,el){
   if(!el){ show('sResult'); var tb=document.getElementById('tBtn'); if(tb) tb.style.display='none'; }
   var P=function(a){ return a&&a[1]?Math.round(100*a[0]/a[1]):null; }, pos={}, mine={};
@@ -339,19 +369,18 @@ function showResults(R,el){
   var wrong=(R.mine||[]).filter(function(m){return !m[3];});
   var h='<div class="top"><span class="school">متوسطة بدر الكبرى</span><h2>نتيجتك</h2><p>اختبار الفترة الثانية · الرياضيات · '+esc(R.cls)+'</p></div><div class="body">'+
     '<p class="to">ابني الطالب/ '+esc(R.name)+' وفقك الله</p>'+
-    '<div class="score" style="background:'+band[0]+';border-color:transparent"><b style="color:'+band[1]+'">'+(sc===null||sc===undefined?'—':ar(sc))+'</b><div><strong style="font-family:Graphik Arabic">من ٢٠</strong>'+(gradeWords(sc)?'<em style="display:block;font-style:normal;font-weight:700;color:'+band[1]+';font-size:15px;margin:2px 0">('+gradeWords(sc)+')</em>':'')+'<small>درجتك في اختبار الفترة الثانية لمادة الرياضيات</small></div></div>'+
-    exBlock(R.ex,sc,false)+'<div class="rows"><div><span>دخلت</span><b>'+(R.start?invTimeH(R.start):'—')+'</b></div><div><span>أرسلت</span><b>'+(R.sent?invTimeH(R.sent):'—')+'</b></div><div><span>المحاولات</span><b>'+ar(R.attempts||1)+'</b></div></div>';
+    kGrid(R,sc,band)+'<div class="rows"><div><span>دخلت</span><b>'+(R.start?invTimeH(R.start):'—')+'</b></div><div><span>أرسلت</span><b>'+(R.sent?invTimeH(R.sent):'—')+'</b></div><div><span>المحاولات</span><b>'+ar(R.attempts||1)+'</b></div></div>';
   if((R.mine||[]).length){
-    h+='<div class="sec">إتقان الوحدات</div><p style="margin:0;color:var(--muted);font-size:13px">نسبتك، ثم نسبة فصلك، ثم نسبة جميع الطلاب</p>'+
+    h+='<div class="cols"><div><div class="sec">إتقان الوحدات</div><p style="margin:0;color:var(--muted);font-size:13px">نسبتك، ثم نسبة فصلك، ثم نسبة جميع الطلاب</p>'+
       Object.keys(units).map(function(u){ var me=P(units[u]), c=P((R.cls_.u||{})[u]), a=P((R.all.u||{})[u]);
         return '<div class="ur"><div class="l"><b>'+esc(u)+'</b><b style="color:'+pctC(me)+'">'+ar(me)+'٪</b></div>'+
           '<div class="lg"><span>أنت</span>'+bar(me)+'<span>'+ar(me)+'٪</span></div><div class="lg"><span>فصلك</span>'+bar(c)+'<span>'+(c===null?'—':ar(c)+'٪')+'</span></div><div class="lg"><span>الجميع</span>'+bar(a)+'<span>'+(a===null?'—':ar(a)+'٪')+'</span></div></div>'; }).join('');
     h+='<div class="sec">أصعب الأسئلة</div><div class="two"><div><h4>في فصلك</h4>'+hlist(hard(R.cls_))+'</div><i></i><div><h4>عند جميع الطلاب</h4>'+hlist(hard(R.all))+'</div></div>';
-    h+='<div class="sec">نسب الإجابة الصحيحة لكل سؤال</div><p style="margin:0 0 4px;color:var(--muted);font-size:13px">الأسئلة بترتيب اختبارك، وبجانب كل سؤال علامة إجابتك</p>'+
+    h+='</div><div><div class="sec">نسب الإجابة الصحيحة لكل سؤال</div><p style="margin:0 0 4px;color:var(--muted);font-size:13px">الأسئلة بترتيب اختبارك، وبجانب كل سؤال علامة إجابتك</p>'+
       '<div class="qrow" style="font-weight:700;color:var(--muted)"><span>السؤال</span><span style="text-align:center">فصلك</span><i></i><span style="text-align:center">الجميع</span><span></span></div>'+
       (R.mine||[]).map(function(m){ var c=P((R.cls_.q||{})[m[1]]), a=P((R.all.q||{})[m[1]]);
         return '<div class="qrow"><div class="lb"><b>س'+ar(m[0])+'</b><small>'+esc(m[2])+'</small></div><div>'+bar(c)+'<small>'+(c===null?'—':ar(c)+'٪')+'</small></div><i></i><div>'+bar(a)+'<small>'+(a===null?'—':ar(a)+'٪')+'</small></div>'+mk(m[1])+'</div>'; }).join('');
-    h+='<div class="sec">الأسئلة التي لم تُوفَّق فيها</div>'+(wrong.length?'<div class="chips">'+wrong.map(function(m){return '<span>س'+ar(m[0])+' · '+esc(m[2])+'</span>';}).join('')+'</div>':'<p style="color:#1e8449">أجبت عن جميع الأسئلة إجابة صحيحة، بارك الله فيك.</p>');
+    h+='<div class="sec">الأسئلة التي لم تُوفَّق فيها</div>'+(wrong.length?'<div class="chips">'+wrong.map(function(m){return '<span>س'+ar(m[0])+' · '+esc(m[2])+'</span>';}).join('')+'</div>':'<p style="color:#1e8449">أجبت عن جميع الأسئلة إجابة صحيحة، بارك الله فيك.</p>')+'</div></div>';
   }
   var cs=R.csent||{};
   if(R.ck&&!el) h+='<div class="sec">رسالتك للمعلم</div><div id="cmBox">'+
@@ -424,7 +453,7 @@ setTimeout(function(){ try{ var q=new URLSearchParams(location.search), k=q.get(
 
 $('tBtn').onclick=function(){
   if(window.MIHAK_T) return window.MIHAK_T.open();
-  var sc=document.createElement('script');sc.src='teacher.js?v=59';sc.onload=function(){window.MIHAK_T.open();};document.head.appendChild(sc);
+  var sc=document.createElement('script');sc.src='teacher.js?v=60';sc.onload=function(){window.MIHAK_T.open();};document.head.appendChild(sc);
 };
 var S={token:null,name:'',cls:'',acc:'',total:0,items:[],answers:[],pending:{},cur:0,deadline:0,skew:0,exits:0,maxExits:3,done:false,loadingFrom:{}};
 try{ var saved=JSON.parse(sessionStorage.getItem('mihak')||'null'); if(saved&&saved.token){ S.token=saved.token;S.name=saved.name;S.cls=saved.cls;S.acc=saved.acc;S.exam=saved.exam;S.guest=saved.guest;S.pin=saved.pin; } }catch(e){}
