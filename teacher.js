@@ -940,54 +940,63 @@ function vGrades() {
   var h = chips() + '<div class="card" id="grDrop"><div class="row" style="justify-content:space-between;align-items:center;gap:8px"><h3 style="margin:0">درجات المادة</h3>' +
     '<div class="row" style="gap:8px"><label class="b g" style="padding:8px 14px;cursor:pointer;margin:0">استيراد كشوف «أثر» — ملف أو أكثر<input type="file" id="grFile" multiple accept=".xlsx,.xls,.csv,.pdf,application/pdf" style="display:none"></label></div></div>' +
     '<p style="margin:8px 0 0;font-size:13.5px;color:#6b7a89">الاختبار من ٢٠ + المهام الأدائية من ٣٠ + المشاركة من ١٠ = المجموع من ٦٠. يُطابق الاستيراد الطلاب بالبريد الإلكتروني، ويعرض لك معاينة قبل الحفظ. ولك أن تختار كشوف الفصول كلها معًا (اضغط Ctrl مع النقر على كل ملف)، أو تسحبها وتُفلتها على هذا المربع.</p><div class="msg" id="grMsg"></div></div>' +
-    '<div class="card"><div class="row" style="justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px"><b>' + ar(arr.length) + ' طالبًا</b><span id="paSt" style="font-size:13.5px;color:#6b7a89">المشاركة تُحفظ تلقائيًا</span></div>' +
-    '<p style="margin:0 0 8px;font-size:13px;color:#6b7a89">اكتب درجة المشاركة ثم اضغط <b>Enter</b> للانتقال إلى الطالب التالي. وللتكرار: اكتب الدرجة ثم انقر على خانتها <b>نقرًا مزدوجًا</b> فتتكرر في كل الخانات الفارغة من هذه القائمة.</p>' +
+    '<div class="card"><div class="row" style="justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px"><b>' + ar(arr.length) + ' طالبًا</b><span id="paSt" style="font-size:13.5px;color:#6b7a89">الدرجات تُحفظ تلقائيًا</span></div>' +
+    '<p style="margin:0 0 8px;font-size:13px;color:#6b7a89">تعدّل المهام والمشاركة هنا يدويًا متى شئت، ولو بعد الاستيراد. اكتب الدرجة ثم اضغط <b>Enter</b> للانتقال إلى الطالب التالي في العمود نفسه. وللتكرار: اكتب الدرجة ثم انقر على خانتها <b>نقرًا مزدوجًا</b> فتتكرر في الخانات الفارغة من العمود نفسه في هذه القائمة. وفي خانة المهام تكتب الدرجة الأصلية، وتُضاف إليها هدية المهام إن وُجدت.</p>' +
     '<div class="tw"><table><tr><th>#</th><th>الاسم</th><th>الفصل</th><th>الاختبار<br><small>من ٢٠</small></th><th>المهام<br><small>من ٣٠</small></th><th>المشاركة<br><small>من ١٠</small></th><th>المجموع<br><small>من ٦٠</small></th></tr>' +
     arr.map(function (s, i) {
-      return '<tr><td>' + ar(i + 1) + '</td><td>' + esc(s.name) + '</td><td>' + esc(s.cls) + '</td><td>' + dash(isNum(s.s20) ? +s.s20 : null) + '</td><td>' + dash(tkOf(s)) + '</td>' +
-        '<td><input class="paIn" data-a="' + s.acc + '" inputmode="decimal" enterkeyhint="next" value="' + esc(isNum(s.pa) ? String(s.pa) : '') + '" placeholder="—" style="width:64px;text-align:center;padding:6px"></td><td><b class="paTot" data-a="' + s.acc + '">' + dash(totOf(s)) + '</b></td></tr>'; }).join('') +
+      return '<tr><td>' + ar(i + 1) + '</td><td>' + esc(s.name) + '</td><td>' + esc(s.cls) + '</td><td>' + dash(isNum(s.s20) ? +s.s20 : null) + '</td>' +
+        '<td><input class="gIn" data-f="tk" data-a="' + s.acc + '" inputmode="decimal" enterkeyhint="next" value="' + esc(isNum(s.tk) ? String(s.tk) : '') + '" placeholder="—" style="width:64px;text-align:center;padding:6px"><small class="tkF" data-a="' + s.acc + '" style="display:block;font-size:11px;color:#6b7a89;min-height:14px">' + tkNote(s) + '</small></td>' +
+        '<td><input class="gIn" data-f="pa" data-a="' + s.acc + '" inputmode="decimal" enterkeyhint="next" value="' + esc(isNum(s.pa) ? String(s.pa) : '') + '" placeholder="—" style="width:64px;text-align:center;padding:6px"></td><td><b class="paTot" data-a="' + s.acc + '">' + dash(totOf(s)) + '</b></td></tr>'; }).join('') +
     '</table></div></div>';
   frame(h); bindChips();
   var runImp = function (fl) { if (!fl || !fl.length) return; var m = root.querySelector('#grMsg'); m.innerHTML = '<span class="ok">جارٍ قراءة ' + (fl.length > 1 ? ar(fl.length) + ' ملفات' : 'الملف') + '…</span>';
     importFiles(fl, function () { if (T.tab === 'grades') render(); }).then(function () { var mm = root.querySelector('#grMsg'); if (mm) mm.innerHTML = ''; }).catch(function (e) { var mm = root.querySelector('#grMsg'); if (mm) mm.innerHTML = '<span class="er">' + esc((e && e.message) || 'تعذّرت قراءة الملف') + '</span>'; }); };
   root.querySelector('#grFile').onchange = function () { var fl = [].slice.call(this.files || []); this.value = ''; runImp(fl); };
   var dz = root.querySelector('#grDrop'); if (dz) { dz.ondragover = function (e) { e.preventDefault(); dz.style.outline = '2px dashed #e3a23b'; }; dz.ondragleave = function () { dz.style.outline = ''; }; dz.ondrop = function (e) { e.preventDefault(); dz.style.outline = ''; runImp([].slice.call(e.dataTransfer.files || [])); }; }
-  var ins = [].slice.call(root.querySelectorAll('.paIn')), stu = function (a) { return T.data.students.filter(function (x) { return x.acc === a; })[0]; };
-  var Q = T.paQ || (T.paQ = {}), st = root.querySelector('#paSt');
-  var mark = function (inp, c) { inp.style.borderColor = c || ''; inp.style.background = c === '#e3a23b' ? '#fff8ea' : c === '#1e8449' ? '#eef8f1' : c === '#b03a2e' ? '#fbeceb' : ''; };
+  var stu = function (a) { return T.data.students.filter(function (x) { return x.acc === a; })[0]; };
+  var Q = T.grQ || (T.grQ = {}), st = root.querySelector('#paSt'), LIM = { tk: 30, pa: 10 }, NM = { tk: 'المهام', pa: 'المشاركة' };
+  var el = function (a, f) { return root.querySelector('.gIn[data-a="' + a + '"][data-f="' + f + '"]'); };
+  var mark = function (inp, c) { if (!inp) return; inp.style.borderColor = c || ''; inp.style.background = c === '#e3a23b' ? '#fff8ea' : c === '#1e8449' ? '#eef8f1' : c === '#b03a2e' ? '#fbeceb' : ''; };
   var flush = function () {
-    clearTimeout(T.paT); var items = Object.keys(Q).map(function (a) { return { acc: a, pa: Q[a] === '' ? null : Q[a] }; }); if (!items.length || T.paBusy) return;
-    T.paBusy = true; var sent = Q; T.paQ = Q = {}; if (st) st.innerHTML = 'جارٍ الحفظ…';
-    api({ action: 'tgrades', items: items, src: 'رصد المشاركة' }).then(function (r) {
+    clearTimeout(T.grT); var keys = Object.keys(Q); if (!keys.length || T.grBusy) return;
+    var items = keys.map(function (a) { var it = { acc: a }; for (var f in Q[a]) it[f] = Q[a][f] === '' ? null : Q[a][f]; return it; });
+    T.grBusy = true; var sent = Q; T.grQ = Q = {}; if (st) st.innerHTML = 'جارٍ الحفظ…';
+    api({ action: 'tgrades', items: items, src: 'تعديل يدوي' }).then(function (r) {
       if (!r || !r.ok) throw new Error((r && r.err) || 'تعذّر الحفظ');
-      Object.keys(sent).forEach(function (a) { var el = root.querySelector('.paIn[data-a="' + a + '"]'); if (el && !(a in Q)) mark(el, '#1e8449'); });
+      Object.keys(sent).forEach(function (a) { for (var f in sent[a]) if (!(Q[a] && f in Q[a])) mark(el(a, f), '#1e8449'); });
       var s0 = root.querySelector('#paSt'); if (s0) s0.innerHTML = '<span style="color:#1e8449">✓ حُفظت بحمد الله</span>' + (r.fail && r.fail.length ? ' <span style="color:#b03a2e">— تعذّر ' + ar(r.fail.length) + '</span>' : '');
     }).catch(function (e) {
-      Object.keys(sent).forEach(function (a) { if (!(a in Q)) Q[a] = sent[a]; var el = root.querySelector('.paIn[data-a="' + a + '"]'); if (el) mark(el, '#b03a2e'); });
+      Object.keys(sent).forEach(function (a) { for (var f in sent[a]) { if (!(Q[a] && f in Q[a])) { (Q[a] = Q[a] || {})[f] = sent[a][f]; } mark(el(a, f), '#b03a2e'); } });
       var s0 = root.querySelector('#paSt'); if (s0) s0.innerHTML = '<span style="color:#b03a2e">لم تُحفظ: ' + esc((e && e.message) || 'تعذّر الاتصال') + ' — ستُعاد المحاولة</span>';
-      T.paT = setTimeout(flush, 4000);
-    }).then(function () { T.paBusy = false; if (Object.keys(Q).length) T.paT = setTimeout(flush, 600); });
+      T.grT = setTimeout(flush, 4000);
+    }).then(function () { T.grBusy = false; if (Object.keys(Q).length) T.grT = setTimeout(flush, 600); });
   };
   var commit = function (inp) {
-    var a = inp.getAttribute('data-a'), s = stu(a), v = inp.value.trim(), n0 = v === '' ? '' : toNum(v);
-    if (v !== '' && (n0 === null || n0 < 0 || n0 > 10)) { mark(inp, '#b03a2e'); if (st) st.innerHTML = '<span style="color:#b03a2e">المشاركة رقم من ٠ إلى ١٠ — ' + esc(s.name) + '</span>'; return false; }
-    var cur = isNum(s.pa) ? +s.pa : '';
+    var a = inp.getAttribute('data-a'), f = inp.getAttribute('data-f'), s = stu(a), v = inp.value.trim(), n0 = v === '' ? '' : toNum(v);
+    if (v !== '' && (n0 === null || n0 < 0 || n0 > LIM[f])) { mark(inp, '#b03a2e'); if (st) st.innerHTML = '<span style="color:#b03a2e">' + NM[f] + ' رقم من ٠ إلى ' + ar(LIM[f]) + ' — ' + esc(s.name) + '</span>'; return false; }
+    var cur = isNum(s[f]) ? +s[f] : '';
     if (n0 === cur) { mark(inp, ''); return true; }
-    s.pa = n0 === '' ? null : n0; Q[a] = n0; mark(inp, '#e3a23b');
+    s[f] = n0 === '' ? null : n0; (Q[a] = Q[a] || {})[f] = n0; mark(inp, '#e3a23b');
     var t = root.querySelector('.paTot[data-a="' + a + '"]'); if (t) t.textContent = dash(totOf(s));
-    clearTimeout(T.paT); T.paT = setTimeout(flush, 900); if (st) st.innerHTML = 'سيُحفظ بعد لحظة…';
+    var nf = root.querySelector('.tkF[data-a="' + a + '"]'); if (nf) nf.innerHTML = tkNote(s);
+    clearTimeout(T.grT); T.grT = setTimeout(flush, 900); if (st) st.innerHTML = 'سيُحفظ بعد لحظة…';
     return true;
   };
-  ins.forEach(function (inp, k) {
-    inp.onchange = function () { commit(inp); };
-    inp.onkeydown = function (e) { if (e.key === 'Enter') { e.preventDefault(); if (!commit(inp)) return; var nx = ins[k + 1]; if (nx) { nx.focus(); nx.select(); } else inp.blur(); } };
-    inp.ondblclick = function () {
-      if (!commit(inp)) return; var v = inp.value.trim(); if (v === '') return;
-      var n = 0; ins.forEach(function (o) { if (o !== inp && o.value.trim() === '') { o.value = v; commit(o); n++; } });
-      if (st) st.innerHTML = n ? 'تكررت الدرجة ' + esc(ar(v)) + ' في ' + ar(n) + ' ' + (n > 2 && n < 11 ? 'خانات' : 'خانة') + '، وتُحفظ الآن…' : 'لا توجد خانات فارغة';
-    };
+  ['tk', 'pa'].forEach(function (f) {
+    var ins = [].slice.call(root.querySelectorAll('.gIn[data-f="' + f + '"]'));
+    ins.forEach(function (inp, k) {
+      inp.onchange = function () { commit(inp); };
+      inp.onkeydown = function (e) { if (e.key === 'Enter') { e.preventDefault(); if (!commit(inp)) return; var nx = ins[k + 1]; if (nx) { nx.focus(); nx.select(); } else inp.blur(); } };
+      inp.ondblclick = function () {
+        if (!commit(inp)) return; var v = inp.value.trim(); if (v === '') return;
+        var n = 0; ins.forEach(function (o) { if (o !== inp && o.value.trim() === '') { o.value = v; commit(o); n++; } });
+        if (st) st.innerHTML = n ? 'تكررت درجة ' + NM[f] + ' ' + esc(ar(v)) + ' في ' + (n === 1 ? 'خانة واحدة' : n === 2 ? 'خانتين' : ar(n) + ' ' + (n > 2 && n < 11 ? 'خانات' : 'خانة')) + '، وتُحفظ الآن…' : 'لا توجد خانات فارغة في هذا العمود';
+      };
+    });
   });
 }
+/* ملاحظة صغيرة تحت خانة المهام: الدرجة النهائية بعد الهدية (للمعلم وحده) */
+function tkNote(s) { var f = tkOf(s); return f !== null && +f !== +s.tk ? 'النهائية ' + ar(f) : ''; }
 /* هدية المهام الأدائية — في تبويب «خاص» */
 function tkGiftCard() {
   var g = tkGift(), arr = sorted(list()).filter(function (s) { return isNum(s.tk); }), dr = T.tkgDraft || (T.tkgDraft = {}), n = Object.keys(dr).length;
