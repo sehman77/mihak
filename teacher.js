@@ -1268,10 +1268,10 @@ function privatePDF() {
   return makePDF(h, 'الكشف الداخلي - ' + fileTag() + '.pdf');
 }
 function gradesPDF() {
-  var arr = sorted(list()), st = stats(arr);
+  var arr = sorted(list()), st = stats(arr), hT = arr.some(function (s) { return tkOf(s) !== null; }), hP = arr.some(function (s) { return paOf(s) !== null; }), hS = hT && hP;
   var h = header('كشف الدرجات') + '<div class="kp avoid"><div><b>' + ar(arr.length) + '</b>طالبًا</div><div><b>' + ar(st.done) + '</b>أرسلوا</div><div><b>' + ar(st.mean) + '</b>المتوسط من ٢٠</div><div><b>' + ar(st.pass) + '٪</b>نسبة النجاح</div></div>' +
-    '<h2>الدرجات</h2><table><thead><tr><th>م</th><th>اسم الطالب</th><th>الفصل</th><th>الحالة</th><th>الاختبار<br>من ٢٠</th><th>المهام الأدائية<br>من ٣٠</th><th>المشاركة<br>من ١٠</th><th>المجموع<br>من ٦٠</th></tr></thead><tbody>' +
-    arr.map(function (s, i) { return '<tr><td>' + ar(i + 1) + '</td><td class="nm">' + esc(s.name) + '</td><td>' + esc(s.cls) + '</td><td>' + (s.inRetake ? '<b style="color:#8e44ad">فرصة ثانية</b>' : s.status === 'أُرسل' ? 'أدّى' : s.status === 'جارٍ' ? 'جارٍ' : '<b style="color:#c0392b">لم يختبر</b>') + '</td><td>' + (s.s20 === null ? '—' : ar(s.s20)) + '</td><td>' + dash(tkOf(s)) + '</td><td>' + dash(paOf(s)) + '</td><td><b>' + dash(totOf(s)) + '</b></td></tr>'; }).join('') +
+    '<h2>الدرجات</h2><table><thead><tr><th>م</th><th>اسم الطالب</th><th>الفصل</th><th>الحالة</th><th>الاختبار<br>من ٢٠</th>' + (hT ? '<th>المهام الأدائية<br>من ٣٠</th>' : '') + (hP ? '<th>المشاركة<br>من ١٠</th>' : '') + (hS ? '<th>المجموع<br>من ٦٠</th>' : '') + '</tr></thead><tbody>' +
+    arr.map(function (s, i) { return '<tr><td>' + ar(i + 1) + '</td><td class="nm">' + esc(s.name) + '</td><td>' + esc(s.cls) + '</td><td>' + (s.inRetake ? '<b style="color:#8e44ad">فرصة ثانية</b>' : s.status === 'أُرسل' ? 'أدّى' : s.status === 'جارٍ' ? 'جارٍ' : '<b style="color:#c0392b">لم يختبر</b>') + '</td><td>' + (s.s20 === null ? '—' : ar(s.s20)) + '</td>' + (hT ? '<td>' + dash(tkOf(s)) + '</td>' : '') + (hP ? '<td>' + dash(paOf(s)) + '</td>' : '') + (hS ? '<td><b>' + dash(totOf(s)) + '</b></td>' : '') + '</tr>'; }).join('') +
     '</tbody></table>' + footer();
   return makePDF(h, 'كشف الدرجات - ' + fileTag() + '.pdf');
 }
@@ -1336,11 +1336,13 @@ function allStudentsPDF() {
 }
 function excel() {
   return lib('xlsx').then(function () {
-    var arr = sorted(list()), wb = XLSX.utils.book_new();
-    var g = [['م', 'الاسم', 'الفصل', 'الحساب', 'الحالة', 'الدرجة من ٢٠', 'المهام الأدائية من ٣٠', 'المشاركة من ١٠', 'المجموع من ٦٠', 'مرات الخروج', 'دقائق إضافية', 'وقت البدء', 'وقت الإرسال']].concat(arr.map(function (s, i) {
-      return [i + 1, s.name, s.cls, s.acc, s.status, s.s20 === null ? '' : s.s20, tkOf(s) === null ? '' : tkOf(s), paOf(s) === null ? '' : paOf(s), totOf(s) === null ? '' : totOf(s), s.exits, s.extra, s.start ? new Date(s.start) : '', s.sent ? new Date(s.sent) : ''];
+    var arr = sorted(list()), wb = XLSX.utils.book_new(), hT = arr.some(function (s) { return tkOf(s) !== null; }), hP = arr.some(function (s) { return paOf(s) !== null; }), hS = hT && hP;
+    var ex = function (s) { var o = []; if (hT) o.push(tkOf(s) === null ? '' : tkOf(s)); if (hP) o.push(paOf(s) === null ? '' : paOf(s)); if (hS) o.push(totOf(s) === null ? '' : totOf(s)); return o; };
+    var exH = [].concat(hT ? ['المهام الأدائية من ٣٠'] : [], hP ? ['المشاركة من ١٠'] : [], hS ? ['المجموع من ٦٠'] : []);
+    var g = [['م', 'الاسم', 'الفصل', 'الحساب', 'الحالة', 'الدرجة من ٢٠'].concat(exH, ['مرات الخروج', 'دقائق إضافية', 'وقت البدء', 'وقت الإرسال'])].concat(arr.map(function (s, i) {
+      return [i + 1, s.name, s.cls, s.acc, s.status, s.s20 === null ? '' : s.s20].concat(ex(s), [s.exits, s.extra, s.start ? new Date(s.start) : '', s.sent ? new Date(s.sent) : '']);
     }));
-    var ws = XLSX.utils.aoa_to_sheet(g, { cellDates: true }); ws['!cols'] = [{ wch: 5 }, { wch: 34 }, { wch: 11 }, { wch: 28 }, { wch: 10 }, { wch: 12 }, { wch: 18 }, { wch: 14 }, { wch: 14 }, { wch: 12 }, { wch: 11 }, { wch: 12 }, { wch: 18 }, { wch: 18 }];
+    var ws = XLSX.utils.aoa_to_sheet(g, { cellDates: true }); ws['!cols'] = [{ wch: 5 }, { wch: 34 }, { wch: 11 }, { wch: 28 }, { wch: 10 }, { wch: 12 }].concat(exH.map(function () { return { wch: 16 }; }), [{ wch: 12 }, { wch: 11 }, { wch: 12 }, { wch: 18 }, { wch: 18 }]);
     XLSX.utils.book_append_sheet(wb, ws, 'الدرجات');
     var units = T.units, u = [['الاسم', 'الفصل'].concat(units)].concat(arr.filter(function (s) { return s.result; }).map(function (s) { var x = unitStats([s]); return [s.name, s.cls].concat(x.map(function (y) { return y.pct / 100; })); }));
     var ws2 = XLSX.utils.aoa_to_sheet(u); ws2['!cols'] = [{ wch: 34 }, { wch: 11 }].concat(units.map(function () { return { wch: 16 }; }));
