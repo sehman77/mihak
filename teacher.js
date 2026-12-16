@@ -785,10 +785,12 @@ function studentDrawer(acc) {
       o.querySelector('#capX').onclick = function () { o.remove(); }; M.showResults(r.results, o.querySelector('#capBox')); }, function (e) { b.disabled = false; b.textContent = 'معاينة كبسولة نتيجته'; msg(e.message); }); };
 }
 function vAnalysis() {
+  if (T.anKind === 'pf') return vAnalysisPF();
+  var sw = '<div class="row" style="gap:8px;margin-bottom:12px"><button class="b" id="anEx">تحليل الاختبار</button><button class="b l" id="anPf">تحليل المهام والمشاركة</button></div>';
   var arr = list(), st = stats(arr);
-  if (!st.done) { frame(chips() + '<div class="card"><p style="margin:0">لا توجد نتائج بعد في هذا الاختيار.</p></div>'); bindChips(); return; }
+  if (!st.done) { frame(chips() + sw + '<div class="card"><p style="margin:0">لا توجد نتائج بعد في هذا الاختيار.</p></div>'); bindChips(); bindAnSw(); return; }
   var items = itemStats(arr), hard = items.slice().sort(function (a, b) { return a.pct - b.pct; }).slice(0, 10);
-  var h = chips() + '<div class="kpis">' +
+  var h = chips() + sw + '<div class="kpis">' +
     kp(st.done, 'أرسلوا') + kp(st.mean, 'المتوسط') + kp(st.median, 'الوسيط') + kp(st.max, 'الأعلى') + kp(st.min, 'الأدنى') + kp(st.sd, 'الانحراف المعياري') + kp(st.pass + '٪', 'نسبة النجاح (١٠ فأعلى)') + '</div>' +
     scoreMap() +
     '<div class="grid2"><div class="card"><h3>توزيع الدرجات (من ٢٠)</h3><canvas id="c1"></canvas></div><div class="card"><h3>متوسط كل فصل</h3><canvas id="c2"></canvas></div></div>' +
@@ -799,7 +801,7 @@ function vAnalysis() {
       var c = x.pct >= 80 ? '#1e8449' : x.pct >= 60 ? '#0f5c5a' : x.pct >= 40 ? '#c48a1c' : '#b03a2e';
       return '<div style="background:' + c + '"><b>س' + ar(x.id) + '</b><span>' + ar(x.pct) + '٪</span></div>'; }).join('') + '</div>' +
     '<p style="margin:8px 0 0;font-size:12.5px;color:#6b7a89">الأخضر ٨٠٪ فأكثر، والأخضر الداكن ٦٠–٧٩٪، والذهبي ٤٠–٥٩٪، والأحمر أقل من ٤٠٪.</p></div>';
-  frame(h); bindScoreMap(); bindChips();
+  frame(h); bindScoreMap(); bindChips(); bindAnSw();
   lib('chart').then(function () {
     Chart.defaults.font.family = 'Expo Arabic'; Chart.defaults.color = '#1d2b3a';
     var cs = classes(), cm = cs.map(function (c) { return stats(T.data.students.filter(function (s) { return s.cls === c; })).mean; });
@@ -1008,11 +1010,65 @@ function bindTkGift() {
   var sv = c.querySelector('#tkgSave'); if (sv) sv.onclick = function () { var items = Object.keys(dr).map(function (a) { return { acc: a, tkg: dr[a] === '' ? null : dr[a] }; }); var b = this; b.disabled = true; b.textContent = 'جارٍ الحفظ…';
     api({ action: 'tgrades', items: items, src: 'هدية المهام الخاصة' }).then(function (r) { if (!r.ok) throw new Error(r.err); T.tkgDraft = {}; pushAlert('✓ حُفظت هدايا ' + ar(r.n) + ' ' + (r.n > 2 && r.n < 11 ? 'طلاب' : 'طالبًا'), '#1e8449'); return loadData(); }).catch(function (e) { b.disabled = false; b.textContent = 'إعادة المحاولة'; msg((e && e.message) || 'تعذّر الحفظ'); }); };
 }
+/* ---------- تحليل المهام الأدائية + المشاركة (من ٤٠) ---------- */
+var PF_LV = [[36, 'ممتاز', '#1e8449'], [32, 'جيد جدًا', '#0f5c5a'], [28, 'جيد', '#c48a1c'], [24, 'مقبول', '#d4741f'], [-1, 'ضعيف', '#b03a2e']];
+function pfOf(s) { var a = tkOf(s), b = paOf(s); return a !== null && b !== null ? r1(a + b) : null; }
+function pfLevel(v) { for (var i = 0; i < PF_LV.length; i++) if (v >= PF_LV[i][0]) return PF_LV[i]; return PF_LV[PF_LV.length - 1]; }
+function pfStats(arr) {
+  var has = arr.filter(function (s) { return pfOf(s) !== null; }), v = has.map(pfOf).sort(function (a, b) { return a - b; }), n = v.length, sum = v.reduce(function (a, b) { return a + b; }, 0), mean = n ? sum / n : 0;
+  var lv = PF_LV.map(function (l) { return { n: l[1], c: l[2], k: 0 }; }); has.forEach(function (s) { var L = pfLevel(pfOf(s)); lv.filter(function (x) { return x.n === L[1]; })[0].k++; });
+  return { all: arr.length, n: n, miss: arr.length - n, mean: r1(mean), median: n ? r1(n % 2 ? v[(n - 1) / 2] : (v[n / 2 - 1] + v[n / 2]) / 2) : 0, max: n ? v[n - 1] : 0, min: n ? v[0] : 0,
+    sd: n ? r1(Math.sqrt(v.reduce(function (a, x) { return a + (x - mean) * (x - mean); }, 0) / n)) : 0, pass: n ? Math.round(100 * v.filter(function (x) { return x >= 24; }).length / n) : 0,
+    lv: lv, weak: has.filter(function (s) { return pfOf(s) < 24; }).sort(byName) };
+}
+function pfClassRows() { return classes().map(function (c) { var p = pfStats(T.data.students.filter(function (s) { return s.cls === c; })); return { cls: c, p: p }; }); }
+function vAnalysisPF() {
+  var arr = list(), p = pfStats(arr);
+  var sw = '<div class="row" style="gap:8px;margin-bottom:12px"><button class="b l" id="anEx">تحليل الاختبار</button><button class="b" id="anPf">تحليل المهام والمشاركة</button></div>';
+  if (!p.n) { frame(chips() + sw + '<div class="card"><p style="margin:0">لم تُرصد المهام الأدائية والمشاركة معًا لأي طالب في هذا الاختيار بعد.</p></div>'); bindChips(); bindAnSw(); return; }
+  var cr = pfClassRows();
+  var h = chips() + sw + '<div class="card" style="padding:10px 16px"><p style="margin:0;font-size:13.5px;color:#6b7a89">الدرجة من ٤٠ = المهام الأدائية (من ٣٠) + المشاركة (من ١٠). يشمل التحليل من رُصدت له الدرجتان: <b>' + ar(p.n) + '</b> من ' + ar(p.all) + (p.miss ? '، ولم يكتمل رصد <b style="color:#b03a2e">' + ar(p.miss) + '</b>' : '') + '.</p></div>' +
+    '<div class="kpis">' + kp(p.n, 'رُصدت درجاتهم') + kp(p.mean, 'المتوسط من ٤٠') + kp(p.median, 'الوسيط') + kp(p.max, 'الأعلى') + kp(p.min, 'الأدنى') + kp(p.sd, 'الانحراف المعياري') + kp(p.pass + '٪', 'نسبة النجاح (٢٤ فأعلى)') + '</div>' +
+    '<div class="grid2"><div class="card"><h3>توزيع التقديرات</h3><canvas id="p1"></canvas><div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px">' + p.lv.map(function (l) { return '<span style="background:' + l.c + ';color:#fff;border-radius:999px;padding:3px 10px;font-size:13px">' + l.n + ': ' + ar(l.k) + '</span>'; }).join('') + '</div></div>' +
+    '<div class="card"><h3>متوسط كل فصل (من ٤٠)</h3><canvas id="p2"></canvas></div></div>' +
+    '<div class="card"><h3>مقارنة الفصول</h3><div class="tw"><table><tr><th>الفصل</th><th>رُصدوا</th><th>المتوسط</th><th>الأعلى</th><th>الأدنى</th><th>النجاح</th><th>ضعيف</th></tr>' +
+    cr.map(function (x) { return '<tr><td>' + esc(x.cls) + '</td><td>' + ar(x.p.n) + ' / ' + ar(x.p.all) + '</td><td>' + (x.p.n ? ar(x.p.mean) : '—') + '</td><td>' + (x.p.n ? ar(x.p.max) : '—') + '</td><td>' + (x.p.n ? ar(x.p.min) : '—') + '</td><td>' + (x.p.n ? ar(x.p.pass) + '٪' : '—') + '</td><td>' + ar(x.p.lv[4].k) + '</td></tr>'; }).join('') + '</table></div></div>' +
+    '<div class="card"><h3 style="color:#b03a2e">يحتاجون إلى متابعة — دون ٢٤ من ٤٠ (' + ar(p.weak.length) + ')</h3>' + (p.weak.length ? '<div class="tw"><table><tr><th>#</th><th>الاسم</th><th>الفصل</th><th>المهام من ٣٠</th><th>المشاركة من ١٠</th><th>من ٤٠</th></tr>' +
+    p.weak.map(function (s, i) { return '<tr class="click" data-a="' + s.acc + '"><td>' + ar(i + 1) + '</td><td>' + esc(s.name) + '</td><td>' + esc(s.cls) + '</td><td>' + ar(tkOf(s)) + '</td><td>' + ar(paOf(s)) + '</td><td><b style="color:#b03a2e">' + ar(pfOf(s)) + '</b></td></tr>'; }).join('') + '</table></div>' : '<p style="margin:0;color:#1e8449">لا يوجد طالب دون ٢٤، ولله الحمد.</p>') + '</div>';
+  frame(h); bindChips(); bindAnSw(); bindRows();
+  lib('chart').then(function () {
+    Chart.defaults.font.family = 'Expo Arabic'; Chart.defaults.color = '#1d2b3a';
+    T.charts.push(chart('p1', pfLvChart(p))); T.charts.push(chart('p2', pfClsChart(cr)));
+  });
+}
+function pfLvChart(p) { var o = base(Math.max.apply(null, p.lv.map(function (l) { return l.k; })) + 1); o.scales.y.max = undefined; o.scales.y.ticks = { precision: 0, callback: function (v) { return ar(v); } }; o.scales.x.reverse = true; o.scales.y.position = 'right';
+  return { type: 'bar', data: { labels: p.lv.map(function (l) { return l.n; }), datasets: [{ data: p.lv.map(function (l) { return l.k; }), backgroundColor: p.lv.map(function (l) { return l.c; }), borderRadius: 8 }] }, options: o }; }
+function pfClsChart(cr) { var x = cr.filter(function (r) { return r.p.n; }), o = base(40); o.scales.x.reverse = true; o.scales.y.position = 'right'; return { type: 'bar', data: { labels: x.map(function (r) { return r.cls; }), datasets: [{ data: x.map(function (r) { return r.p.mean; }), backgroundColor: GOLD, borderRadius: 8 }] }, options: o }; }
+function bindAnSw() { var a = root.querySelector('#anEx'), b = root.querySelector('#anPf'); if (a) a.onclick = function () { T.anKind = 'exam'; render(); }; if (b) b.onclick = function () { T.anKind = 'pf'; render(); }; }
+function pfPDF() {
+  return lib('chart').then(function () {
+    Chart.defaults.font.family = 'Expo Arabic';
+    var arr = list(), p = pfStats(arr); if (!p.n) throw new Error('لم تُرصد المهام الأدائية والمشاركة معًا لأي طالب في هذا الاختيار بعد');
+    var cr = pfClassRows();
+    var h = header('تحليل المهام الأدائية والمشاركة (من ٤٠)') +
+      '<p style="font-size:12px;color:#4a5866;background:#f4f8f8;border-radius:8px;padding:8px 10px;margin:8px 0">الدرجة من ٤٠ = المهام الأدائية (من ٣٠) + المشاركة (من ١٠). يشمل التحليل من رُصدت له الدرجتان: ' + ar(p.n) + ' من ' + ar(p.all) + '. التقديرات: ممتاز ٣٦ فأكثر، جيد جدًا ٣٢، جيد ٢٨، مقبول ٢٤، ضعيف دون ٢٤.</p>' +
+      '<div class="kp avoid"><div><b>' + ar(p.n) + '</b>رُصدت درجاتهم</div><div><b>' + ar(p.mean) + '</b>المتوسط</div><div><b>' + ar(p.median) + '</b>الوسيط</div><div><b>' + ar(p.pass) + '٪</b>نسبة النجاح</div>' +
+      '<div><b>' + ar(p.max) + '</b>الأعلى</div><div><b>' + ar(p.min) + '</b>الأدنى</div><div><b>' + ar(p.sd) + '</b>الانحراف المعياري</div><div><b>' + ar(p.lv[4].k) + '</b>ضعيف</div></div>' +
+      '<div class="avoid"><h2>توزيع التقديرات</h2>' + chartImg(pfLvChart(p), 700, 240) + '</div>' +
+      '<div class="avoid"><h2>مقارنة الفصول</h2><table><thead><tr><th>الفصل</th><th>رُصدوا</th><th>المتوسط</th><th>الأعلى</th><th>الأدنى</th><th>النجاح</th><th>ضعيف</th></tr></thead><tbody>' +
+      cr.map(function (x) { return '<tr><td>' + esc(x.cls) + '</td><td>' + ar(x.p.n) + ' / ' + ar(x.p.all) + '</td><td>' + (x.p.n ? ar(x.p.mean) : '—') + '</td><td>' + (x.p.n ? ar(x.p.max) : '—') + '</td><td>' + (x.p.n ? ar(x.p.min) : '—') + '</td><td>' + (x.p.n ? ar(x.p.pass) + '٪' : '—') + '</td><td>' + ar(x.p.lv[4].k) + '</td></tr>'; }).join('') + '</tbody></table>' +
+      (cr.filter(function (r) { return r.p.n; }).length > 1 ? chartImg(pfClsChart(cr), 700, 220) : '') + '</div>' +
+      '<h2>يحتاجون إلى متابعة — دون ٢٤ من ٤٠ (' + ar(p.weak.length) + ')</h2>' + (p.weak.length ? '<table><thead><tr><th>م</th><th>اسم الطالب</th><th>الفصل</th><th>المهام من ٣٠</th><th>المشاركة من ١٠</th><th>من ٤٠</th></tr></thead><tbody>' +
+      p.weak.map(function (s, i) { return '<tr><td>' + ar(i + 1) + '</td><td class="nm">' + esc(s.name) + '</td><td>' + esc(s.cls) + '</td><td>' + ar(tkOf(s)) + '</td><td>' + ar(paOf(s)) + '</td><td><b>' + ar(pfOf(s)) + '</b></td></tr>'; }).join('') + '</tbody></table>' : '<p>لا يوجد طالب دون ٢٤، ولله الحمد.</p>') + footer();
+    return makePDF(h, 'تحليل المهام والمشاركة - ' + fileTag() + '.pdf');
+  });
+}
 function vExport() {
   var h = chips() + '<div class="card"><h3>التصدير والمشاركة</h3><p style="margin:0 0 10px;color:#6b7a89;font-size:14px">يُصدَّر الفصل المختار أعلاه. بعد تجهيز الملف تختار: فتحه في صفحة جديدة، أو مشاركته (واتساب، البريد…)، أو تنزيله، وتبقى في اللوحة.</p>' +
     '<div class="grid2">' +
     '<button class="b" id="e1">كشف الدرجات — PDF</button>' +
     '<button class="b" id="e2">التحليل العام بالرسوم — PDF</button>' +
+    '<button class="b" id="e6">تحليل المهام والمشاركة (من ٤٠) — PDF</button>' +
     '<button class="b g" id="e3">ملف Excel (الدرجات والتحليل)</button>' +
     '<button class="b l" id="e4">تقارير الطلاب الفردية — PDF واحد</button>' +
     '<button class="b r" id="e5">الطلاب الذين لم يدخلوا الاختبار — PDF (' + ar(list().filter(function (x) { return x.status === 'لم يبدأ'; }).length) + ')</button>' +
@@ -1021,6 +1077,7 @@ function vExport() {
   var busy = function (b, f) { b.disabled = true; var t = b.textContent; b.textContent = 'جارٍ الإعداد…'; Promise.resolve().then(f).catch(function (e) { $('#eMsg').innerHTML = '<span class="er">تعذّر التصدير: ' + esc(e.message || e) + '</span>'; }).then(function () { b.disabled = false; b.textContent = t; }); };
   $('#e1').onclick = function () { busy(this, gradesPDF); };
   $('#e2').onclick = function () { busy(this, analysisPDF); };
+  $('#e6').onclick = function () { busy(this, pfPDF); };
   $('#e3').onclick = function () { busy(this, excel); };
   $('#e4').onclick = function () { busy(this, allStudentsPDF); };
   $('#e5').onclick = function () { busy(this, absentPDF); };
@@ -1365,6 +1422,15 @@ function excel() {
     var ws3 = XLSX.utils.aoa_to_sheet(q); ws3['!cols'] = [{ wch: 8 }, { wch: 22 }, { wch: 8 }, { wch: 8 }, { wch: 8 }, { wch: 12 }];
     for (var k3 in ws3) if (k3[0] !== '!' && k3[0] === 'F' && ws3[k3].t === 'n') ws3[k3].z = '0%';
     XLSX.utils.book_append_sheet(wb, ws3, 'تحليل الأسئلة');
+    var pp = pfStats(arr);
+    if (pp.n) {
+      var pr = [['م', 'الاسم', 'الفصل', 'المهام الأدائية من ٣٠', 'المشاركة من ١٠', 'المجموع من ٤٠', 'التقدير']].concat(arr.filter(function (s) { return pfOf(s) !== null; }).map(function (s, i) { return [i + 1, s.name, s.cls, tkOf(s), paOf(s), pfOf(s), pfLevel(pfOf(s))[1]]; }));
+      pr.push([]); pr.push(['', 'المؤشرات (من ٤٠)']); [['رُصدت درجاتهم', pp.n + ' من ' + pp.all], ['المتوسط', pp.mean], ['الوسيط', pp.median], ['الأعلى', pp.max], ['الأدنى', pp.min], ['الانحراف المعياري', pp.sd], ['نسبة النجاح (٢٤ فأعلى)', pp.pass + '٪']].forEach(function (r) { pr.push(['', r[0], r[1]]); });
+      pr.push([]); pr.push(['', 'توزيع التقديرات', 'العدد']); pp.lv.forEach(function (l) { pr.push(['', l.n, l.k]); });
+      pr.push([]); pr.push(['', 'الفصل', 'رُصدوا', 'المتوسط', 'الأعلى', 'الأدنى', 'النجاح']); pfClassRows().forEach(function (x) { if (x.p.n) pr.push(['', x.cls, x.p.n, x.p.mean, x.p.max, x.p.min, x.p.pass + '٪']); });
+      var ws4 = XLSX.utils.aoa_to_sheet(pr); ws4['!cols'] = [{ wch: 5 }, { wch: 34 }, { wch: 12 }, { wch: 18 }, { wch: 14 }, { wch: 14 }, { wch: 12 }];
+      XLSX.utils.book_append_sheet(wb, ws4, 'المهام والمشاركة');
+    }
     wb.Workbook = { Views: [{ RTL: true }] };
     var out = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
     return share(new Blob([out], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), 'درجات وتحليل - ' + fileTag() + '.xlsx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
